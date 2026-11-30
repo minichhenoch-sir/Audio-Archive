@@ -66,6 +66,8 @@ $ncRange = ($_['ncMin'] !== '' && $_['ncMax'] !== '') ? $_['ncMin'] . ' bis ' . 
       <tr><td>PHP</td><td><?php echo $escape($_['phpMin'] !== '' ? $_['phpMin'] . ' oder neuer' : 'siehe App Store'); ?></td><td></td></tr>
       <tr><td>Hintergrundaufgaben</td><td>empfohlen: <strong>Cron</strong></td><td>Liest Titel, Länge und Cover großer Archive vorab ein</td></tr>
       <tr><td>ffmpeg</td><td>optional</td><td>Nur für die Umwandlung nicht abspielbarer Formate in MP3</td></tr>
+      <tr><td>Mailversand</td><td>optional</td><td>Nur für Einladungen und „Passwort vergessen“ bei Links mit persönlichen Konten
+      (<em>Verwaltung → Grundeinstellungen → E-Mail-Server</em>)</td></tr>
     </tbody>
   </table>
   <p>Die Art der Hintergrundaufgaben stellt man in Nextcloud unter <em>Verwaltung → Grundeinstellungen →
@@ -240,7 +242,8 @@ foreach ($_['settingsRef'] as $n => $sec) {
 <section id="entfernen" class="m-section">
   <h2><span class="m-num">9</span>App abschalten oder vollständig entfernen</h2>
   <p><strong>Abschalten</strong> behält alle Daten – nach dem erneuten Aktivieren ist alles wie vorher. Zum
-  <strong>vollständigen Entfernen</strong> aller gespeicherten Daten (Freigaben, Einstellungen, zwischengespeicherte Angaben):</p>
+  <strong>vollständigen Entfernen</strong> aller gespeicherten Daten (Freigaben samt Konten und Statistik, Einstellungen,
+  zwischengespeicherte Angaben):</p>
   <pre class="m-code">occ audioarchive:remove-data --force
 occ app:disable audioarchive
 occ app:remove audioarchive</pre>
@@ -263,6 +266,13 @@ occ app:remove audioarchive</pre>
     <dd>„Freigaben durch Nutzer“ einschalten und prüfen, ob der Nutzer in einer der angehakten Gruppen ist.</dd>
     <dt>Im Hilfe-Fenster fehlen E-Mail und Nachrichtenfeld.</dt>
     <dd>Unter <em>Hilfe und Kontakt</em> eine Gruppe oder E-Mail-Adresse eintragen. Die Anleitung ist immer erreichbar.</dd>
+    <dt>Einladungen bei Links mit persönlichen Konten kommen nicht an.</dt>
+    <dd>Den Mailversand von Nextcloud prüfen (<em>Grundeinstellungen → E-Mail-Server</em>, „Test-E-Mail senden“). Ersteller
+    können Passwörter auch selbst setzen.</dd>
+    <dt>Welche Daten speichert die Statistik?</dt>
+    <dd>Je Freigabe, Monat und Aufnahme nur zwei Summen: Hörzeit und Zahl der Wiedergaben (ab 30 Sekunden) – keine Personen,
+    Geräte, Adressen oder Uhrzeiten. Sie sieht nur der Ersteller der Freigabe (auch Administratoren nicht) und kann sie dort
+    zurücksetzen; mit der Freigabe wird sie gelöscht.</dd>
     <dt>Auf einem Link fehlen Aufnahmen.</dt>
     <dd>Ein Link zeigt nur den Ordner, für den er angelegt wurde, samt Unterordnern. Für weitere Ordner eigene Links in der App anlegen.</dd>
     <dt>Nach dem Update auf 1.3 fehlt „Gemeinsame Aufnahmen“ oben in der Seitenleiste.</dt>

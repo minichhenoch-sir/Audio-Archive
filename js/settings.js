@@ -242,7 +242,7 @@
           + (share.settings.allowReshare ? ' · dürfen weiterteilen' : '');
       } else {
         passwordCell.textContent = '🔗 Link' + (share.slug ? ' „' + share.slug + '“' : '')
-          + (share.hasPassword ? ', mit Passwort' : ', ohne Passwort');
+          + (share.accounts ? ', mit Konten' : (share.hasPassword ? ', mit Passwort' : ', ohne Passwort'));
       }
       const expiresCell = document.createElement('td');
       expiresCell.textContent = share.expires || 'unbegrenzt';

@@ -81,6 +81,21 @@ return [
         // Eigenes Bild fuer Aufnahmen ohne Cover (ab 0.20)
         ['name' => 'share#uploadCover', 'url' => '/api/shares/{id}/coverimage', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
         ['name' => 'share#removeCover', 'url' => '/api/shares/{id}/coverimage/remove', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+        // Statistik je Freigabe (ab 1.7.0): melden (still, aus dem Player)
+        // und ansehen/zuruecksetzen (nur Ersteller)
+        ['name' => 'stats#record', 'url' => '/api/stats', 'verb' => 'POST'],
+        ['name' => 'stats#index', 'url' => '/api/shares/{id}/stats', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
+        ['name' => 'stats#reset', 'url' => '/api/shares/{id}/stats/reset', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+        // Persoenliche Konten eines Links (ab 1.7.0)
+        ['name' => 'account#index', 'url' => '/api/shares/{id}/accounts', 'verb' => 'GET', 'requirements' => ['id' => '\\d+']],
+        ['name' => 'account#import', 'url' => '/api/shares/{id}/accounts', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+        ['name' => 'account#update', 'url' => '/api/shares/{id}/accounts/{accountId}', 'verb' => 'POST', 'requirements' => ['id' => '\\d+', 'accountId' => '\\d+']],
+        ['name' => 'account#delete', 'url' => '/api/shares/{id}/accounts/{accountId}/delete', 'verb' => 'POST', 'requirements' => ['id' => '\\d+', 'accountId' => '\\d+']],
+        ['name' => 'account#mail', 'url' => '/api/shares/{id}/accounts/{accountId}/mail', 'verb' => 'POST', 'requirements' => ['id' => '\\d+', 'accountId' => '\\d+']],
+        // Oeffentlich: Passwort vergessen, Passwort aus der Mail festlegen
+        ['name' => 'account#forgot', 'url' => '/api/public/forgot', 'verb' => 'POST'],
+        ['name' => 'account#passwordPage', 'url' => '/s/{token}/passwort', 'verb' => 'GET'],
+        ['name' => 'account#passwordSet', 'url' => '/s/{token}/passwort', 'verb' => 'POST'],
         // Mit mir geteilte Ordner (interne Freigaben, ab 0.13)
         ['name' => 'share#incoming', 'url' => '/api/incoming', 'verb' => 'GET'],
         ['name' => 'share#setIncomingDesign', 'url' => '/api/incoming/{id}/design', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],

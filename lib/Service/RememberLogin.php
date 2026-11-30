@@ -42,7 +42,8 @@ class RememberLogin {
     /**
      * Gilt ein gemerkter Zugang fuer diesen Link?
      *
-     * @param string $kind 'admin' (Link der Verwaltung) oder 'share'
+     * @param string $kind 'admin' (Link der Verwaltung), 'share' oder 'acct'
+     *                     (persoenliches Konto eines Links, ab 1.7.0)
      */
     public function isRemembered(string $kind, string $token, string $passwordHash): bool {
         if ($this->days() === 0 || $token === '' || $passwordHash === '') {
@@ -58,6 +59,26 @@ class RememberLogin {
             }
         }
         return false;
+    }
+
+    /**
+     * Tokens aller gemerkten, noch nicht abgelaufenen Eintraege einer Art
+     * (ab 1.7.0 fuer Konten: 'acct' mit Token 'a<Kontonummer>'). Ob ein
+     * Eintrag gilt, prueft danach isRemembered() mit dem Hash des Kontos.
+     *
+     * @return list<string>
+     */
+    public function rememberedTokens(string $kind): array {
+        if ($this->days() === 0) {
+            return [];
+        }
+        $out = [];
+        foreach ($this->entries() as $entry) {
+            if ($entry[0] === $kind && (int)$entry[2] >= time()) {
+                $out[] = $entry[1];
+            }
+        }
+        return $out;
     }
 
     /**
@@ -102,7 +123,7 @@ class RememberLogin {
         $out = [];
         foreach (explode('~', $raw) as $part) {
             $fields = explode('.', $part);
-            if (count($fields) === 4 && in_array($fields[0], ['admin', 'share'], true)
+            if (count($fields) === 4 && in_array($fields[0], ['admin', 'share', 'acct'], true)
                 && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $fields[1]) && ctype_digit($fields[2])
                 && preg_match('/^[a-f0-9]{64}$/', $fields[3])) {
                 $out[] = $fields;

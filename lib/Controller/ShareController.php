@@ -612,6 +612,8 @@ class ShareController extends Controller {
             'path' => $share['path'],
             'folderName' => $folder !== null ? $folder->getName() : '',
             'hasPassword' => $share['hasPassword'],
+            // Persoenliche Konten statt gemeinsamem Passwort (ab 1.7.0)
+            'accounts' => $share['accounts'],
             'expires' => $share['expires'] === null ? '' : date('Y-m-d', $share['expires']),
             'expired' => $expired,
             'missing' => $folder === null,

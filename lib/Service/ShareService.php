@@ -43,6 +43,11 @@ class ShareService {
     public const TABLE = 'audioarchive_shares';
     private const MEMBERS = 'audioarchive_share_members';
     private const SESSION_KEY = 'audioarchive_share_tokens';
+    /** Angemeldete Konten je Link: [token => Kontonummer] (ab 1.7.0) */
+    private const ACCOUNT_KEY = 'audioarchive_share_accounts';
+
+    /** Zugangsart "persoenliche Konten" (ab 1.7.0) */
+    public const ACCESS_ACCOUNTS = 'accounts';
 
     /** Wunschname: Kleinbuchstaben, Ziffern, Bindestrich; 3 bis 64 Zeichen. */
     public const SLUG_PATTERN = '/^[a-z0-9](?:[a-z0-9-]{1,62})[a-z0-9]$/';
@@ -98,6 +103,11 @@ class ShareService {
         // Text ueber den Aufnahmen mit X ausblendbar (ab 1.3.0):
         // '' = Vorgabe der Verwaltung, 'yes' oder 'no'
         'noticeClosable' => '',
+        // Zugangsart eines Links (ab 1.7.0): '' = offen bzw. gemeinsames
+        // Passwort (je nachdem, ob eins gesetzt ist), 'accounts' =
+        // persoenliche Konten (AccountService). Das gemeinsame Passwort
+        // bleibt dabei gespeichert, gilt aber nicht.
+        'access' => '',
     ];
 
     /** Hoechstzahl an Namensmustern je Freigabe. */
@@ -127,6 +137,7 @@ class ShareService {
         private IUserManager $userManager,
         private IGroupManager $groupManager,
         private RememberLogin $remember,
+        private AccountService $accounts,
     ) {
     }
 
@@ -583,6 +594,9 @@ class ShareService {
      *   - sonst nach richtiger Passworteingabe in dieser Sitzung
      */
     public function hasAccess(array $share): bool {
+        if ($share['accounts']) {
+            return $this->hasAccountAccess($share);
+        }
         if (!$share['hasPassword']) {
             return true;
         }
@@ -608,7 +622,79 @@ class ShareService {
         return false;
     }
 
+    /**
+     * Zugang mit persoenlichem Konto (ab 1.7.0): angemeldet in dieser
+     * Sitzung, gemerkt im Cookie oder der Ersteller selbst. Ein geloeschtes
+     * Konto bzw. ein geaendertes Passwort beendet den Zugang sofort.
+     */
+    private function hasAccountAccess(array $share): bool {
+        $user = $this->userSession->getUser();
+        if ($user !== null && $user->getUID() === $share['creator']) {
+            return true;
+        }
+        $map = $this->session->get(self::ACCOUNT_KEY);
+        $map = is_array($map) ? $map : [];
+        $id = (int)($map[$share['token']] ?? 0);
+        if ($id > 0) {
+            $account = $this->accounts->find($share['id'], $id);
+            $hash = $account['passwordHash'] ?? '';
+            if ($account !== null && $hash !== ''
+                && hash_equals((string)($map[$share['token'] . '#h'] ?? ''), hash('sha256', $hash))) {
+                return true;
+            }
+            unset($map[$share['token']], $map[$share['token'] . '#h']);
+            $this->session->set(self::ACCOUNT_KEY, $map);
+        }
+        foreach ($this->remember->rememberedTokens('acct') as $entry) {
+            if (!preg_match('/^a(\d{1,18})$/', $entry, $m)) {
+                continue;
+            }
+            $account = $this->accounts->find($share['id'], (int)$m[1]);
+            if ($account === null || $account['passwordHash'] === '') {
+                continue;
+            }
+            if ($this->remember->isRemembered('acct', $entry, $share['token'] . '|' . $account['passwordHash'])) {
+                $this->setAccountSession($share, $account);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function setAccountSession(array $share, array $account): void {
+        $map = $this->session->get(self::ACCOUNT_KEY);
+        $map = is_array($map) ? $map : [];
+        $map[$share['token']] = $account['id'];
+        // Fingerabdruck des Hashes: neues Passwort = Sitzung ungueltig
+        $map[$share['token'] . '#h'] = hash('sha256', $account['passwordHash']);
+        $this->session->set(self::ACCOUNT_KEY, $map);
+    }
+
+    /** Anmeldung mit Name/E-Mail und Passwort an einem Link mit Konten. */
+    public function tryAccountLogin(array $share, string $login, string $password): bool {
+        if (!$share['accounts']) {
+            return false;
+        }
+        $account = $this->accounts->verify($share['id'], $login, $password);
+        if ($account === null) {
+            return false;
+        }
+        $this->setAccountSession($share, $account);
+        $this->rememberedUntil = $this->remember->remember('acct', 'a' . $account['id'],
+            $share['token'] . '|' . $account['passwordHash']);
+        return true;
+    }
+
+    /** Nach dem Setzen des Passworts aus der Mail gleich angemeldet sein. */
+    public function loginAccount(array $share, array $account): void {
+        $this->setAccountSession($share, $account);
+        $this->remember->remember('acct', 'a' . $account['id'], $share['token'] . '|' . $account['passwordHash']);
+    }
+
     public function tryLogin(array $share, string $password): bool {
+        if ($share['accounts']) {
+            return false;
+        }
         if (!$share['hasPassword']) {
             return true;
         }
@@ -627,6 +713,12 @@ class ShareService {
 
     public function logout(array $share): void {
         $this->remember->forget('share', $share['token']);
+        $map = $this->session->get(self::ACCOUNT_KEY);
+        if (is_array($map) && isset($map[$share['token']])) {
+            $this->remember->forget('acct', 'a' . (int)$map[$share['token']]);
+            unset($map[$share['token']], $map[$share['token'] . '#h']);
+            $this->session->set(self::ACCOUNT_KEY, $map);
+        }
         $tokens = $this->session->get(self::SESSION_KEY);
         if (!is_array($tokens)) {
             return;
@@ -727,6 +819,13 @@ class ShareService {
     }
 
     public function delete(array $share): void {
+        // Konten und Statistik gehoeren zur Freigabe (ab 1.7.0)
+        $this->accounts->deleteForShare($share['id']);
+        $qb = $this->db->getQueryBuilder();
+        $qb->delete(StatsService::TABLE)
+            ->where($qb->expr()->eq('share_id', $qb->createNamedParameter($share['id'], IQueryBuilder::PARAM_INT)));
+        $qb->executeStatement();
+
         $qb = $this->db->getQueryBuilder();
         $qb->delete(self::MEMBERS)
             ->where($qb->expr()->eq('share_id', $qb->createNamedParameter($share['id'], IQueryBuilder::PARAM_INT)));
@@ -777,6 +876,9 @@ class ShareService {
         }
         if (!in_array($out['noticeClosable'], ['', 'yes', 'no'], true)) {
             $out['noticeClosable'] = '';
+        }
+        if ($out['access'] !== self::ACCESS_ACCOUNTS) {
+            $out['access'] = '';
         }
         if ($out['repeatDefault'] !== '' && !in_array($out['repeatDefault'], Application::REPEAT_MODES, true)) {
             $out['repeatDefault'] = '';
@@ -929,9 +1031,13 @@ class ShareService {
         $settings = json_decode((string)($row['settings'] ?? ''), true);
         $hash = (string)($row['password_hash'] ?? '');
         $kind = (string)($row['kind'] ?? Application::SHARE_KIND_LINK);
+        $settings = $this->normalizeSettings(is_array($settings) ? $settings : []);
         return [
             'id' => (int)$row['id'],
             'token' => (string)$row['token'],
+            // Persoenliche Konten statt gemeinsamem Passwort (ab 1.7.0), nur bei Links
+            'accounts' => $kind !== Application::SHARE_KIND_INTERNAL
+                && $settings['access'] === self::ACCESS_ACCOUNTS,
             'kind' => $kind === Application::SHARE_KIND_INTERNAL
                 ? Application::SHARE_KIND_INTERNAL
                 : Application::SHARE_KIND_LINK,
@@ -943,7 +1049,7 @@ class ShareService {
             'passwordHash' => $hash,
             'hasPassword' => $hash !== '',
             'expires' => $row['expires'] === null ? null : (int)$row['expires'],
-            'settings' => $this->normalizeSettings(is_array($settings) ? $settings : []),
+            'settings' => $settings,
             'created' => (int)$row['created'],
         ];
     }

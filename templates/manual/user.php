@@ -75,7 +75,13 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
     <li>Öffne den Link, den du bekommen hast.</li>
     <li>Ist der Link mit einem Passwort geschützt, erscheint „Bitte das Zugangspasswort
     eingeben.“ Passwort eingeben und auf „Anmelden“ tippen.</li>
+    <li>Hat der Link <strong>persönliche Konten</strong>, meldest du dich mit deinem <strong>Namen oder deiner
+    E-Mail-Adresse</strong> und deinem eigenen Passwort an. Dein Passwort legst du über den Link in der
+    Einladungs-Mail selbst fest – oder du bekommst es von der Person, die den Link geteilt hat.</li>
   </ol>
+  <p><strong>Passwort vergessen?</strong> (nur bei persönlichen Konten): Namen oder E-Mail-Adresse eintragen und
+  auf „Passwort vergessen?“ tippen. Ist eine E-Mail-Adresse hinterlegt, kommt eine Mail mit einem Link, über den
+  du ein neues Passwort festlegst (24 Stunden gültig). Sonst hilft die Person, die den Link geteilt hat.</p>
   <p>Dein Gerät bleibt eine Zeit lang angemeldet – wie lange, legt der Administrator fest.
   Wird das Passwort geändert, musst du es neu eingeben. Mit dem Knopf „Abmelden“ oben
   rechts meldest du dich ab; die Wiedergabe stoppt dann.</p>
@@ -240,8 +246,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <p>Mit Nextcloud-Konto kannst du Ordner weitergeben – sofern der Administrator dir das erlaubt.
   Ordner öffnen und über der Liste auf <strong>„Diesen Ordner teilen“</strong> tippen.
   Eine Freigabe umfasst immer auch alle Unterordner.</p>
-  <p>Die Einstellungen einer Freigabe stehen in vier <strong>Tabs</strong>: <em>Zugang</em> (Personen bzw. Link,
-  Passwort, Ablaufdatum), <em>Funktionen</em>, <em>Aussehen</em> und <em>Namen</em>. Solange das Formular offen ist,
+  <p>Die Einstellungen einer Freigabe stehen in <strong>Tabs</strong>: <em>Zugang</em> (Personen bzw. Link,
+  Passwort oder Konten, Ablaufdatum), <em>Funktionen</em>, <em>Aussehen</em> und <em>Namen</em>; bei gespeicherten
+  Freigaben zusätzlich <em>Statistik</em> und bei Links <em>Konten</em>. Solange das Formular offen ist,
   kannst du durch die Unterordner des geteilten Ordners klicken – es bleibt offen, und die Liste zeigt die Namen schon
   so, wie die Empfänger sie sehen werden, auch vor dem Speichern. Verlässt du den geteilten Ordner mit ungespeicherten
   Änderungen, fragt die App: <em>Speichern</em>, <em>Verwerfen</em> oder <em>Abbrechen</em>.</p>
@@ -257,11 +264,33 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   Für jeden Link einstellbar:</p>
   <ul>
     <li><strong>Wunschname im Link</strong> statt einer zufälligen Adresse,</li>
-    <li><strong>Passwort</strong> (ohne Passwort kann jeder mit dem Link zuhören),</li>
+    <li><strong>Zugang:</strong> <em>Offen</em> (jeder mit dem Link kann zuhören), <em>Gemeinsames Passwort</em>
+    (alle mit demselben Passwort) oder <em>Persönliche Konten</em> (siehe unten),</li>
     <li><strong>Ablaufdatum</strong>,</li>
     <li>ob <strong>Offline speichern</strong> und <strong>Herunterladen</strong> erlaubt sind,</li>
     <li>Wiederholen-Vorgabe, Titel, Text über den Aufnahmen (auf Wunsch mit ✕ ausblendbar) und Gestaltung.</li>
   </ul>
+  <h3>Persönliche Konten</h3>
+  <p>Statt eines gemeinsamen Passworts kann jede Person ein <strong>eigenes Konto</strong> für den Link bekommen:
+  unter <em>Zugang</em> „Persönliche Konten“ wählen, speichern und im Tab <strong>„Konten“</strong> die Personen
+  eintragen – einzeln oder viele auf einmal:</p>
+  <ul>
+    <li><strong>CSV-Datei laden</strong> oder Zeilen aus Excel, Numbers bzw. LibreOffice kopieren und mit
+    <strong>„Aus Tabelle einfügen“</strong> übernehmen. Spalten: <em>Name</em>, <em>E-Mail</em>, <em>Passwort</em> –
+    E-Mail und Passwort dürfen leer sein, eine Überschriftenzeile ist erlaubt (auch <em>Vorname</em>/<em>Nachname</em>).</li>
+    <li>Mit E-Mail-Adresse und ohne Passwort bekommt die Person auf Wunsch eine <strong>Einladung</strong> und legt ihr
+    Passwort selbst fest (Link 14 Tage gültig). Später lässt sich jederzeit eine neue Einladung bzw. ein
+    Rücksetz-Link schicken.</li>
+    <li>Du kannst jedes Passwort auch <strong>selbst setzen</strong> („Bearbeiten“), mindestens 8 Zeichen. Ein neues
+    Passwort meldet die Person auf allen Geräten ab.</li>
+  </ul>
+  <p>Die Konten sind keine Nextcloud-Konten; sie gelten nur für diesen Link und werden mit ihm gelöscht. Für die
+  Mails muss in Nextcloud der Mailversand eingerichtet sein.</p>
+  <h3>Statistik</h3>
+  <p>Im Tab <strong>„Statistik“</strong> siehst du, wie lange und wie oft über die Freigabe gehört wurde – insgesamt,
+  je Monat und je Aufnahme, auf Wunsch als CSV. Es sind nur <strong>Summen ohne Personenbezug</strong>: Niemand
+  sieht, wer was gehört hat, auch nicht bei persönlichen Konten. Offline Gehörtes zählt mit, sobald das Gerät wieder
+  online ist. Eine Wiedergabe zählt ab 30 Sekunden Hören. Die Statistik sieht nur, wer die Freigabe angelegt hat.</p>
   <h3>Namen anders anzeigen</h3>
   <p>Im Tab <strong>„Namen“</strong> legst du fest, wie Datei- und Ordnernamen für die Empfänger
   erscheinen – die Dateien selbst bleiben unverändert. Dafür gibt es einen <strong>Baukasten</strong>; Klammern
@@ -385,6 +414,12 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
     <dt>Eine Aufnahme ist blass und lässt sich nicht abspielen.</dt>
     <dd>Dein Gerät kennt das Format nicht. Ein anderer Browser hilft oft (Safari spielt z.&nbsp;B. AIFF);
     sonst den Administrator bitten, die Umwandlung in MP3 einzuschalten.</dd>
+    <dt>Ich habe mein Passwort vergessen.</dt>
+    <dd>Bei persönlichen Konten: auf der Anmeldeseite „Passwort vergessen?“ (siehe Abschnitt 2). Bei einem gemeinsamen
+    Passwort bitte bei der Person nachfragen, von der du den Link hast.</dd>
+    <dt>Wird gespeichert, was ich höre?</dt>
+    <dd>Nur als Summe: Die Person, die den Ordner geteilt hat, sieht, wie lange und wie oft insgesamt gehört wurde – nicht,
+    wer gehört hat.</dd>
     <dt>Ich werde wieder nach dem Passwort gefragt.</dt>
     <dd>Die Anmeldung ist abgelaufen oder das Passwort wurde geändert. Einfach neu eingeben.</dd>
     <dt>Die installierte App zeigt etwas Altes.</dt>

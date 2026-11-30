@@ -91,7 +91,7 @@
           whoCell.textContent = members(share.members)
             + (share.settings.allowReshare ? ' · dürfen weiterteilen' : '');
         } else {
-          whoCell.textContent = '🔗 Link ' + (share.hasPassword ? 'mit Passwort' : 'ohne Passwort');
+          whoCell.textContent = '🔗 Link ' + (share.accounts ? 'mit Konten' : (share.hasPassword ? 'mit Passwort' : 'ohne Passwort'));
         }
 
         const expiresCell = document.createElement('td');

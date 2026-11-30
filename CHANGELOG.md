@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.7.0 – 2026-11-30
+
+### Added
+- Statistics per share: listening time and plays in total, per month and per
+  recording, with CSV download. Only sums, without any reference to persons;
+  only the creator of the share sees them. Listening while offline is counted
+  as soon as the device is online again
+- Personal accounts for links: instead of one shared password, every person
+  signs in with name or e-mail and an own password. Add people one by one,
+  load a CSV file or paste rows from a spreadsheet. People with an e-mail
+  address get an invitation and set their password themselves; "Forgot
+  password?" works by e-mail, and the creator can set any password
+- Access of a link is now chosen as "Open", "Shared password" or
+  "Personal accounts"
+
+### Fixed
+- The hint on the sign-in screen is readable on the dark card
+
 ## 1.6.0 – 2026-11-27
 
 ### Added

@@ -31,7 +31,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class RemoveData extends Command {
 
-    private const TABLES = ['audioarchive_share_members', 'audioarchive_shares', 'audioarchive_meta'];
+    private const TABLES = ['audioarchive_share_members', 'audioarchive_shares', 'audioarchive_meta',
+        'audioarchive_stats', 'audioarchive_accounts'];
 
     public function __construct(
         private IDBConnection $db,

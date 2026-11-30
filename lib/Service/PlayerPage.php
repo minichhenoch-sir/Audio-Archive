@@ -372,7 +372,9 @@ class PlayerPage {
             // Namensmuster des Links (ab 1.2.0, Vikunja #67), siehe js/name-rules.js
             'nameRules' => (string)json_encode($share['settings']['nameRules'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             // Freigabe ohne Passwort: kein Anmelde-Bildschirm, auch offline
-            'openAccess' => ($share !== null && !$share['hasPassword']) ? '1' : '',
+            'openAccess' => ($share !== null && !$share['hasPassword'] && !$share['accounts']) ? '1' : '',
+            // Link mit persoenlichen Konten (ab 1.7.0): Anmeldung mit Name/E-Mail
+            'accountLogin' => ($share !== null && $share['accounts']) ? '1' : '',
             // Offline Gespeichertes ohne Passwort/PIN oeffnen (ab 0.39.0, Vikunja #53)
             'offlineOpen' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, true

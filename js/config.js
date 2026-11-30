@@ -31,6 +31,8 @@ const AudioArchive = (() => {
     // Nur auf der Seite einer Nutzer-Freigabe gesetzt (siehe PlayerPage)
     apiToken: el.dataset.apiToken || '',
     openAccess: el.dataset.openAccess === '1',
+    // Link mit persoenlichen Konten (ab 1.7.0)
+    accountLogin: el.dataset.accountLogin === '1',
     // Uebernommener Administrator-Link (ab 1.2.0, Vikunja #68)
     fromAdmin: el.dataset.fromAdmin === '1',
     // Namensmuster des Links (ab 1.2.0, Vikunja #67)

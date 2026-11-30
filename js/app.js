@@ -12,6 +12,22 @@
   const loginError = document.getElementById('login-error');
   const loginSubmit = document.getElementById('login-submit');
   const loginTitle = document.getElementById('login-title');
+  // Links mit persoenlichen Konten (ab 1.7.0): Name/E-Mail und "Passwort vergessen"
+  const loginUser = document.getElementById('login-user');
+  const loginForgot = document.getElementById('login-forgot');
+  const loginInfo = document.getElementById('login-info');
+  const accountLogin = AudioArchive.accountLogin === true && !!loginUser;
+  if (accountLogin) {
+    loginUser.hidden = false;
+    loginUser.required = true;
+    if (loginForgot) loginForgot.hidden = false;
+    const hint = document.querySelector('.login-hint');
+    if (hint) hint.textContent = 'Bitte mit deinem Namen oder deiner E-Mail-Adresse und deinem Passwort anmelden.';
+  }
+  /** Was offline geprueft wird: bei Konten Name und Passwort zusammen. */
+  function offlineSecret(password) {
+    return accountLogin ? loginUser.value.trim().toLowerCase() + '\n' + password : password;
+  }
   const logoutBtn = document.getElementById('logout-btn');
   const topbarTitle = document.getElementById('topbar-title');
   const topbarSubtitle = document.getElementById('topbar-subtitle');
@@ -2031,7 +2047,9 @@
     const hint = document.querySelector('.login-hint');
     if (hint) {
       hint.textContent = AudioArchive.isPublic()
-        ? 'Keine Internetverbindung – bitte das Zugangspasswort eingeben.'
+        ? (accountLogin
+          ? 'Keine Internetverbindung – bitte mit Name oder E-Mail und Passwort anmelden (wie zuletzt auf diesem Gerät).'
+          : 'Keine Internetverbindung – bitte das Zugangspasswort eingeben.')
         : 'Keine Internetverbindung – bitte die Offline-PIN eingeben.';
     }
 
@@ -2135,7 +2153,8 @@
     e.preventDefault();
     loginError.hidden = true;
 
-    const entered = loginPassword.value;
+    const entered = offlineSecret(loginPassword.value);
+    if (loginInfo) loginInfo.hidden = true;
 
     loginSubmit.disabled = true;
     loginSubmit.textContent = 'Anmelden …';
@@ -2162,7 +2181,9 @@
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: AudioArchive.publicToken, password: entered }),
+        body: JSON.stringify(accountLogin
+          ? { token: AudioArchive.publicToken, user: loginUser.value.trim(), password: loginPassword.value }
+          : { token: AudioArchive.publicToken, password: entered }),
       });
       const data = await res.json();
 
@@ -2194,6 +2215,47 @@
       loginSubmit.textContent = 'Anmelden';
     }
   });
+
+  // "Passwort vergessen?" bei Links mit Konten (ab 1.7.0): Der Server
+  // schickt eine Mail, wenn zum Namen eine Adresse hinterlegt ist; die
+  // Antwort ist immer dieselbe.
+  if (accountLogin && loginForgot) {
+    loginForgot.addEventListener('click', async () => {
+      loginError.hidden = true;
+      const user = loginUser.value.trim();
+      const show = (text) => {
+        if (!loginInfo) return;
+        loginInfo.textContent = text;
+        loginInfo.hidden = false;
+      };
+      if (!user) {
+        show('Bitte zuerst deinen Namen oder deine E-Mail-Adresse eingeben.');
+        loginUser.focus();
+        return;
+      }
+      if (offlineMode || navigator.onLine === false) {
+        show('Dafür ist eine Internetverbindung nötig.');
+        return;
+      }
+      loginForgot.disabled = true;
+      try {
+        const res = await fetch(AudioArchive.api('public/forgot'), {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: AudioArchive.publicToken, user }),
+        });
+        const data = await res.json().catch(() => ({}));
+        show(res.status === 429
+          ? 'Zu viele Anfragen – bitte später noch einmal versuchen.'
+          : (data.message || 'Bitte später noch einmal versuchen.'));
+      } catch (err) {
+        show('Verbindung zum Server fehlgeschlagen.');
+      } finally {
+        loginForgot.disabled = false;
+      }
+    });
+  }
 
   // ------------------------------------------------------------------
   // Seite neu laden (ab 0.38.0, Vikunja #50)
@@ -4547,7 +4609,7 @@
         parts.push(AudioArchive.describeMembers(share.members));
         if (share.settings.allowReshare) parts.push('dürfen weiterteilen');
       } else {
-        parts.push('🔗 Link ' + (share.hasPassword ? 'mit Passwort' : 'ohne Passwort'));
+        parts.push('🔗 Link ' + (share.accounts ? 'mit persönlichen Konten' : (share.hasPassword ? 'mit Passwort' : 'ohne Passwort')));
       }
       if (share.via && share.via.creatorName) parts.push('weitergeteilt aus einer Freigabe von ' + share.via.creatorName);
       parts.push(share.expires ? 'gültig bis ' + formatDate(share.expires) : 'unbegrenzt');
@@ -4596,6 +4658,489 @@
       );
       item.appendChild(row);
       return item;
+    }
+
+    // ---------- Konten eines Links (ab 1.7.0) ----------
+
+    /**
+     * CSV oder aus einer Tabelle eingefuegter Text -> [{name, email, password}].
+     * Trennzeichen (Tab, Semikolon, Komma) wird erkannt, Anfuehrungszeichen
+     * beachtet. Eine erste Zeile mit Ueberschriften (Name, E-Mail, Passwort)
+     * legt die Spalten fest, sonst gilt diese Reihenfolge.
+     */
+    function parseAccountTable(text) {
+      const src = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+      const first = src.split('\n').find((l) => l.trim() !== '') || '';
+      const count = (ch) => first.split(ch).length - 1;
+      const delim = ['\t', ';', ','].reduce((best, ch) => (count(ch) > count(best) ? ch : best), '\t');
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let quoted = false;
+      for (let i = 0; i < src.length; i++) {
+        const c = src[i];
+        if (quoted) {
+          if (c === '"' && src[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c;
+        } else if (c === '"' && cell === '') {
+          quoted = true;
+        } else if (c === delim) {
+          row.push(cell); cell = '';
+        } else if (c === '\n') {
+          row.push(cell); rows.push(row); row = []; cell = '';
+        } else {
+          cell += c;
+        }
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      const clean = rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some((x) => x !== ''));
+      if (clean.length === 0) return [];
+
+      let cols = { name: 0, email: 1, password: 2 };
+      const head = clean[0].map((x) => x.toLowerCase());
+      const find = (re) => head.findIndex((x) => re.test(x));
+      const hName = find(/^(name|vorname|nachname|person|anzeigename|benutzer(name)?|user(name)?)$/);
+      const hMail = find(/mail/);
+      const hPass = find(/^(passwort|password|kennwort|pw)$/);
+      if (hName >= 0 || hMail >= 0 || hPass >= 0) {
+        clean.shift();
+        // Vorname + Nachname in zwei Spalten zusammenfuehren
+        const first = find(/^vorname$/);
+        const last = find(/^nachname$/);
+        cols = { name: hName, email: hMail, password: hPass, first, last };
+      }
+      return clean.map((r) => {
+        let name = cols.name >= 0 ? (r[cols.name] || '') : '';
+        if (cols.first >= 0 && cols.last >= 0) name = ((r[cols.first] || '') + ' ' + (r[cols.last] || '')).trim();
+        return {
+          name,
+          email: cols.email >= 0 ? (r[cols.email] || '') : '',
+          password: cols.password >= 0 ? (r[cols.password] || '') : '',
+        };
+      });
+    }
+
+    /** Textdatei lesen: UTF-8, sonst Windows-1252 (Excel-CSV). */
+    async function readTextFile(file) {
+      const buf = await file.arrayBuffer();
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      } catch (e) {
+        return new TextDecoder('windows-1252').decode(buf);
+      }
+    }
+
+    function accountsPane(share, getAccessMode) {
+      const pane = group('Konten');
+      // Sofort gespeichert: zaehlt nicht als ungespeicherte Aenderung am Formular
+      ['input', 'change'].forEach((t) => pane.addEventListener(t, (e) => e.stopPropagation()));
+      const base = AudioArchive.api('shares/' + share.id + '/accounts');
+      const modeHint = el('p', 'panel-hint');
+      pane.append(
+        el('p', 'panel-hint', 'Jede Person meldet sich mit ihrem Namen oder ihrer E-Mail-Adresse und einem eigenen Passwort an. '
+          + 'Die Liste gilt nur für diesen Link. Mit E-Mail-Adresse bekommt die Person eine Einladung und legt ihr Passwort selbst fest; '
+          + '„Passwort vergessen?“ funktioniert dann ebenfalls per Mail. Du kannst jedes Passwort auch selbst setzen.'),
+        modeHint
+      );
+      const syncMode = () => {
+        modeHint.textContent = getAccessMode() === 'accounts'
+          ? ''
+          : 'Hinweis: Die Konten gelten erst, wenn unter „Zugang“ „Persönliche Konten“ gewählt und gespeichert ist.';
+        modeHint.hidden = getAccessMode() === 'accounts';
+      };
+      syncMode();
+
+      const result = el('div', 'acct-result panel-hint');
+      result.hidden = true;
+      const filter = textInput('', 'Suchen …', 'search');
+      filter.hidden = true;
+      const listWrap = el('div', '');
+      const status = el('p', 'panel-hint', 'Wird geladen …');
+      let accounts = [];
+      let minPassword = 8;
+
+      function showResult(data) {
+        result.textContent = '';
+        const parts = [];
+        if (data.created) parts.push(data.created + ' neu');
+        if (data.updated) parts.push(data.updated + ' aktualisiert');
+        if (data.sent) parts.push(data.sent + (data.sent === 1 ? ' Einladung' : ' Einladungen') + ' gesendet');
+        result.appendChild(el('span', '', parts.length ? parts.join(', ') + '.' : 'Nichts übernommen.'));
+        if (Array.isArray(data.errors) && data.errors.length) {
+          const ul = el('ul', '');
+          data.errors.slice(0, 50).forEach((msg) => ul.appendChild(el('li', '', msg)));
+          if (data.errors.length > 50) ul.appendChild(el('li', '', '… und ' + (data.errors.length - 50) + ' weitere'));
+          result.appendChild(ul);
+        }
+        result.hidden = false;
+      }
+
+      function setData(data) {
+        accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        if (data.minPassword) minPassword = data.minPassword;
+        render();
+      }
+
+      function stateText(a) {
+        if (a.hasPassword) return 'Passwort gesetzt';
+        if (a.invitePending) return 'Eingeladen, Passwort noch offen';
+        return a.email ? 'Noch nicht eingeladen' : 'Ohne Passwort – bitte setzen';
+      }
+
+      function render() {
+        listWrap.textContent = '';
+        status.textContent = accounts.length === 0
+          ? 'Noch niemand eingetragen.'
+          : accounts.length + (accounts.length === 1 ? ' Person' : ' Personen');
+        filter.hidden = accounts.length < 10;
+        const term = filter.value.trim().toLowerCase();
+        const shown = term ? accounts.filter((a) => (a.name + ' ' + a.email).toLowerCase().includes(term)) : accounts;
+        if (shown.length === 0) return;
+        const table = el('table', 'aa-table');
+        const head = el('tr', '');
+        ['Person', 'Stand', ''].forEach((t) => head.appendChild(el('th', '', t)));
+        table.appendChild(head);
+        shown.forEach((a) => table.appendChild(renderRow(a)));
+        listWrap.appendChild(table);
+      }
+
+      function renderRow(a) {
+        const tr = el('tr', '');
+        const who = el('td', '');
+        who.appendChild(el('span', '', a.name));
+        if (a.email) who.appendChild(el('span', 'aa-sub', a.email));
+        tr.append(who, el('td', '', stateText(a)));
+        const actions = el('td', '');
+        const box = el('div', 'acct-actions');
+        const feedback = el('span', 'panel-hint');
+        box.appendChild(button('Bearbeiten', '', () => openEdit(tr, a)));
+        if (a.email) {
+          box.appendChild(button(a.hasPassword ? 'Rücksetz-Mail' : 'Einladung senden', '', async (ev) => {
+            ev.target.disabled = true;
+            try {
+              setData(await request(base + '/' + a.id + '/mail', { method: 'POST' }));
+              result.textContent = 'Mail an ' + a.email + ' gesendet.';
+              result.hidden = false;
+            } catch (err) {
+              feedback.textContent = err.message;
+              ev.target.disabled = false;
+            }
+          }));
+        }
+        box.appendChild(button('Löschen', 'panel-button--danger', async () => {
+          if (!window.confirm('„' + a.name + '“ löschen? Die Person kann sich danach nicht mehr anmelden.')) return;
+          try {
+            setData(await request(base + '/' + a.id + '/delete', { method: 'POST' }));
+          } catch (err) {
+            feedback.textContent = err.message;
+          }
+        }));
+        actions.append(box, feedback);
+        tr.appendChild(actions);
+        return tr;
+      }
+
+      function openEdit(tr, a) {
+        const td = el('td', '');
+        td.colSpan = 3;
+        const form = el('div', 'acct-edit');
+        const name = textInput(a.name, 'Name');
+        const email = textInput(a.email, 'E-Mail (optional)', 'email');
+        const pw = textInput('', 'Neues Passwort (leer = unverändert)', 'password');
+        pw.autocomplete = 'new-password';
+        const err = el('p', 'panel-error');
+        err.hidden = true;
+        const row = el('div', 'panel-row');
+        row.append(
+          button('Speichern', 'panel-button--primary', async () => {
+            showError(err, '');
+            if (pw.value && pw.value.length < minPassword) {
+              showError(err, 'Das Passwort muss mindestens ' + minPassword + ' Zeichen lang sein.');
+              return;
+            }
+            try {
+              setData(await request(base + '/' + a.id, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name.value, email: email.value, password: pw.value }),
+              }));
+            } catch (e) {
+              showError(err, e.message);
+            }
+          }),
+          button('Abbrechen', '', () => render())
+        );
+        form.append(field('Name', name), field('E-Mail (optional)', email), field('Passwort setzen', pw,
+          'Mindestens ' + minPassword + ' Zeichen. Teile es der Person selbst mit.'), err, row);
+        td.appendChild(form);
+        tr.textContent = '';
+        tr.appendChild(td);
+        name.focus();
+      }
+
+      async function send(rows, invite) {
+        const data = await request(base, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows, invite }),
+        });
+        setData(data);
+        showResult(data);
+      }
+
+      // Einzeln hinzufuegen
+      const add = el('div', 'acct-edit');
+      const newName = textInput('', 'Name');
+      const newMail = textInput('', 'E-Mail (optional)', 'email');
+      const newPw = textInput('', 'Passwort (optional)', 'password');
+      newPw.autocomplete = 'new-password';
+      const invite = checkbox('Personen mit E-Mail und ohne Passwort per Mail einladen', true);
+      const addErr = el('p', 'panel-error');
+      addErr.hidden = true;
+      const addRow = el('div', 'panel-row');
+      addRow.appendChild(button('Hinzufügen', 'panel-button--primary', async () => {
+        showError(addErr, '');
+        if (!newName.value.trim()) {
+          showError(addErr, 'Bitte einen Namen eingeben.');
+          return;
+        }
+        try {
+          await send([{ name: newName.value, email: newMail.value, password: newPw.value }], invite.input.checked);
+          newName.value = '';
+          newMail.value = '';
+          newPw.value = '';
+          newName.focus();
+        } catch (e) {
+          showError(addErr, e.message);
+        }
+      }));
+      add.append(el('span', 'panel-field-label', 'Person hinzufügen'), newName, newMail, newPw, addErr, addRow);
+
+      // Liste aus CSV oder Tabelle
+      const bulk = el('div', 'acct-edit');
+      const paste = el('textarea', 'panel-input acct-paste');
+      paste.placeholder = 'Name;E-Mail;Passwort\nAnna Muster;anna@example.org;\nBernd Beispiel;;geheim123';
+      paste.hidden = true;
+      const bulkErr = el('p', 'panel-error');
+      bulkErr.hidden = true;
+      const pick = el('label', 'panel-button', 'CSV-Datei laden …');
+      const file = document.createElement('input');
+      file.type = 'file';
+      file.accept = '.csv,.txt,.tsv,text/csv,text/plain';
+      file.hidden = true;
+      pick.appendChild(file);
+      const importRows = async (rows) => {
+        showError(bulkErr, '');
+        if (rows.length === 0) {
+          showError(bulkErr, 'Keine Zeilen gefunden.');
+          return;
+        }
+        try {
+          await send(rows, invite.input.checked);
+          paste.value = '';
+          paste.hidden = true;
+          pasteBtn.textContent = 'Aus Tabelle einfügen';
+        } catch (e) {
+          showError(bulkErr, e.message);
+        }
+      };
+      file.addEventListener('change', async () => {
+        const f = file.files && file.files[0];
+        file.value = '';
+        if (!f) return;
+        if (f.size > 2 * 1024 * 1024) {
+          showError(bulkErr, 'Die Datei ist zu groß (höchstens 2 MB).');
+          return;
+        }
+        await importRows(parseAccountTable(await readTextFile(f)));
+      });
+      const pasteBtn = button('Aus Tabelle einfügen', '', () => {
+        if (paste.hidden) {
+          paste.hidden = false;
+          paste.focus();
+          pasteBtn.textContent = 'Eingefügte Zeilen übernehmen';
+        } else {
+          importRows(parseAccountTable(paste.value));
+        }
+      });
+      const bulkRow = el('div', 'panel-row');
+      bulkRow.append(pick, pasteBtn);
+      bulk.append(
+        el('span', 'panel-field-label', 'Viele auf einmal'),
+        el('p', 'panel-hint', 'Spalten: Name, E-Mail, Passwort – E-Mail und Passwort dürfen leer sein. Eine erste Zeile mit diesen Überschriften ist erlaubt. '
+          + 'Aus Excel, Numbers oder LibreOffice kopierte Zeilen lassen sich direkt einfügen. Gibt es den Namen schon, werden E-Mail bzw. Passwort aktualisiert.'),
+        bulkRow, paste, bulkErr
+      );
+
+      filter.addEventListener('input', render);
+      pane.append(result, status, filter, listWrap, invite.wrap, add, bulk);
+
+      let loaded = false;
+      return {
+        el: pane,
+        syncMode,
+        async load() {
+          syncMode();
+          if (loaded) return;
+          loaded = true;
+          try {
+            setData(await request(base));
+          } catch (e) {
+            loaded = false;
+            status.textContent = e.message;
+          }
+        },
+      };
+    }
+
+    // ---------- Statistik einer Freigabe (ab 1.7.0) ----------
+
+    function formatListened(seconds) {
+      const s = Math.max(0, Math.round(seconds));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return h + ' Std. ' + m + ' Min.';
+      if (m > 0) return m + ' Min.';
+      return s + ' Sek.';
+    }
+
+    function formatMonth(month) {
+      const names = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+      return names[(month % 100) - 1] + ' ' + Math.floor(month / 100);
+    }
+
+    function statsPane(share) {
+      const pane = group('Statistik');
+      ['input', 'change'].forEach((t) => pane.addEventListener(t, (e) => e.stopPropagation()));
+      pane.appendChild(el('p', 'panel-hint',
+        'Wie lange und wie oft über diese Freigabe gehört wurde – ohne Personenbezug, nur Summen. '
+        + 'Offline Gehörtes kommt dazu, sobald das Gerät wieder online ist. Eine Wiedergabe zählt ab 30 Sekunden Hören. Nur du siehst diese Zahlen.'));
+      const select = el('select', 'panel-input');
+      const body = el('div', '');
+      const status = el('p', 'panel-hint', 'Wird geladen …');
+      const base = AudioArchive.api('shares/' + share.id + '/stats');
+      let last = null;
+      pane.append(field('Zeitraum', select), status, body);
+
+      function render(data, month) {
+        last = data;
+        body.textContent = '';
+        status.hidden = true;
+        // Auswahl der Monate
+        const current = String(month || 0);
+        select.textContent = '';
+        const optAll = el('option', '', 'Gesamt');
+        optAll.value = '0';
+        select.appendChild(optAll);
+        data.months.forEach((m) => {
+          const o = el('option', '', formatMonth(m.month));
+          o.value = String(m.month);
+          select.appendChild(o);
+        });
+        select.value = current;
+
+        if (data.months.length === 0) {
+          body.appendChild(el('p', 'panel-hint', 'Noch keine Zahlen – sobald jemand über diese Freigabe hört, erscheinen sie hier.'));
+          return;
+        }
+        const totals = el('div', 'stats-totals');
+        const tile = (value, label) => {
+          const t = el('div', 'stats-total');
+          t.append(el('b', '', value), el('span', '', label));
+          return t;
+        };
+        totals.append(tile(formatListened(data.seconds), 'Hörzeit'), tile(String(data.plays), 'Wiedergaben'),
+          tile(String(data.items.length) + (data.more ? '+' : ''), 'Aufnahmen gehört'));
+        body.appendChild(totals);
+
+        if (!month && data.months.length > 1) {
+          body.appendChild(el('span', 'panel-field-label', 'Je Monat'));
+          const max = Math.max(...data.months.map((m) => m.seconds), 1);
+          const t = el('table', 'aa-table');
+          const h = el('tr', '');
+          [['Monat', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
+          t.appendChild(h);
+          data.months.forEach((m) => {
+            const tr = el('tr', '');
+            const name = el('td', '', formatMonth(m.month));
+            const bar = el('span', 'stats-bar');
+            bar.style.width = Math.max(2, Math.round((m.seconds / max) * 100)) + '%';
+            name.appendChild(bar);
+            tr.append(name, el('td', 'aa-num', formatListened(m.seconds)), el('td', 'aa-num', String(m.plays)));
+            t.appendChild(tr);
+          });
+          body.appendChild(t);
+        }
+
+        body.appendChild(el('span', 'panel-field-label', 'Je Aufnahme'));
+        const t = el('table', 'aa-table');
+        const h = el('tr', '');
+        [['Aufnahme', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
+        t.appendChild(h);
+        data.items.forEach((item) => {
+          const tr = el('tr', '');
+          const cell = el('td', '');
+          const parts = item.path.split('/');
+          // Dateiendung weglassen wie in der Liste; voller Pfad steht in der CSV
+          cell.appendChild(el('span', '', parts.pop().replace(/\.[a-z0-9]{2,4}$/i, '')));
+          if (parts.length) cell.appendChild(el('span', 'aa-sub', parts.join(' / ')));
+          tr.append(cell, el('td', 'aa-num', formatListened(item.seconds)), el('td', 'aa-num', String(item.plays)));
+          t.appendChild(tr);
+        });
+        body.appendChild(t);
+        if (data.more) body.appendChild(el('p', 'panel-hint', 'Gezeigt werden die meistgehörten 1000 Aufnahmen.'));
+
+        const row = el('div', 'panel-row');
+        row.append(
+          button('Als CSV herunterladen', '', () => {
+            const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+            const lines = [['Aufnahme', 'Hörzeit (Minuten)', 'Wiedergaben'].map(q).join(';')];
+            last.items.forEach((i) => lines.push([q(i.path), (i.seconds / 60).toFixed(1).replace('.', ','), i.plays].join(';')));
+            const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'statistik-' + (share.slug || share.id) + '-' + (select.value === '0' ? 'gesamt' : select.value) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          }),
+          button('Zurücksetzen', 'panel-button--danger', async () => {
+            if (!window.confirm('Alle Zahlen dieser Freigabe löschen? Das lässt sich nicht rückgängig machen.')) return;
+            try {
+              render(await request(base + '/reset', { method: 'POST' }), 0);
+            } catch (e) {
+              status.textContent = e.message;
+              status.hidden = false;
+            }
+          })
+        );
+        body.appendChild(row);
+      }
+
+      async function load(month) {
+        status.textContent = 'Wird geladen …';
+        status.hidden = false;
+        try {
+          render(await request(base + (month ? '?month=' + month : '')), month);
+        } catch (e) {
+          body.textContent = '';
+          status.textContent = /nicht gefunden/i.test(e.message)
+            ? 'Die Statistik sieht nur, wer die Freigabe angelegt hat.'
+            : e.message;
+        }
+      }
+      select.addEventListener('change', () => load(Number(select.value) || 0));
+
+      let loaded = false;
+      return {
+        el: pane,
+        load() {
+          if (!loaded) {
+            loaded = true;
+            load(0);
+          }
+        },
+      };
     }
 
     // ---------- Formular: neue Freigabe oder bearbeiten ----------
@@ -4778,6 +5323,9 @@
       let password = null;
       let removePassword = null;
       let slug = null;
+      let accessMode = null;
+      let syncAccess = () => {};
+      let accountsUi = null;
 
       if (isInternal) {
         members = memberPicker(isNew ? [] : share.members);
@@ -4805,15 +5353,42 @@
         }
         access.appendChild(slugField);
 
-        password = textInput('', isNew ? 'Ohne Passwort leer lassen' : 'Leer lassen = unverändert', 'password');
+        // Zugangsart (ab 1.7.0): offen, gemeinsames Passwort oder persoenliche Konten
+        accessMode = el('select', 'panel-input');
+        [['open', 'Offen – jeder mit dem Link'],
+          ['password', 'Gemeinsames Passwort'],
+          ['accounts', 'Persönliche Konten (Name/E-Mail und eigenes Passwort)']].forEach(([value, label]) => {
+          const opt = el('option', '', label);
+          opt.value = value;
+          accessMode.appendChild(opt);
+        });
+        accessMode.value = isNew ? 'open' : (share.accounts ? 'accounts' : (share.hasPassword ? 'password' : 'open'));
+        const modeHint = el('span', 'panel-hint');
+        access.appendChild(field('Zugang', accessMode));
+        access.appendChild(modeHint);
+
+        password = textInput('', (!isNew && share.hasPassword) ? 'Leer lassen = unverändert' : 'Passwort', 'password');
         password.autocomplete = 'new-password';
-        access.appendChild(field('Passwort (optional)', password,
-          isNew ? 'Ohne Passwort kann jeder mit dem Link zuhören. Wunschnamen sind leichter zu erraten.'
-            : (share.hasPassword ? 'Ein Passwort ist gesetzt.' : 'Derzeit ohne Passwort.')));
-        if (!isNew && share.hasPassword) {
-          removePassword = checkbox('Passwort entfernen', false);
-          access.appendChild(removePassword.wrap);
-        }
+        const passwordField = field('Passwort', password,
+          (!isNew && share.hasPassword) ? 'Ein Passwort ist gesetzt.' : 'Alle hören mit demselben Passwort zu.');
+        access.appendChild(passwordField);
+        removePassword = { input: { checked: false } };
+        syncAccess = () => {
+          const mode = accessMode.value;
+          passwordField.hidden = mode !== 'password';
+          // Gespeichertes Passwort nur bei "Offen" entfernen; bei Konten bleibt es fuer spaeter
+          removePassword.input.checked = mode === 'open' && !isNew && share.hasPassword;
+          modeHint.textContent = mode === 'open'
+            ? 'Jeder mit dem Link kann zuhören. Wunschnamen sind leichter zu erraten.'
+            : (mode === 'accounts'
+              ? (isNew ? 'Die Personen trägst du nach dem Anlegen im Reiter „Konten“ ein.'
+                : 'Die Personen verwaltest du im Reiter „Konten“.')
+              : '');
+          modeHint.hidden = modeHint.textContent === '';
+          if (accountsUi) accountsUi.syncMode();
+        };
+        accessMode.addEventListener('change', syncAccess);
+        syncAccess();
       }
 
       const expires = textInput(isNew ? '' : share.expires, '', 'date');
@@ -5194,7 +5769,13 @@
           featureComments: comments ? comments.input.checked : st.featureComments === true,
           coverIcon: chosenCover,
           nameRules: rulesEditor ? rulesEditor.value() : (st.nameRules || []),
+          access: accessMode && accessMode.value === 'accounts' ? 'accounts' : '',
         };
+        if (accessMode && accessMode.value === 'password' && !password.value && (isNew || !share.hasPassword)) {
+          showError(error, 'Bitte ein Passwort eingeben – oder unter „Zugang“ „Offen“ wählen.');
+          showTab('access');
+          return false;
+        }
         const rulesError = rulesEditor ? rulesEditor.error() : '';
         if (rulesError) {
           showError(error, 'Namensmuster: ' + rulesError);
@@ -5211,7 +5792,7 @@
           body.members = members.value();
         } else {
           body.slug = slug.value;
-          body.password = password.value;
+          body.password = accessMode.value === 'password' ? password.value : '';
         }
         save.disabled = true;
         try {
@@ -5252,8 +5833,15 @@
       panel.appendChild(row);
 
       // Tabs statt eines langen Formulars (ab 1.5.0, Vikunja #73)
+      // Konten (nur Links) und Statistik (ab 1.7.0) brauchen eine gespeicherte Freigabe
+      if (!isNew && !isInternal) accountsUi = accountsPane(share, () => accessMode.value);
+      const statsUi = isNew ? null : statsPane(share);
+      if (accountsUi) panel.insertBefore(accountsUi.el, error);
+      if (statsUi) panel.insertBefore(statsUi.el, error);
+      const lazy = { accounts: accountsUi, stats: statsUi };
       const panes = [['access', 'Zugang', access], ['functions', 'Funktionen', functions],
-        ['look', 'Aussehen', look], ['names', 'Namen', namesGroup]].filter((x) => x[2]);
+        ['look', 'Aussehen', look], ['names', 'Namen', namesGroup],
+        ['accounts', 'Konten', accountsUi && accountsUi.el], ['stats', 'Statistik', statsUi && statsUi.el]].filter((x) => x[2]);
       const tabBar = el('div', 'panel-tabs');
       tabBar.setAttribute('role', 'tablist');
       const tabButtons = {};
@@ -5271,6 +5859,7 @@
       function showTab(id) {
         if (!tabButtons[id]) id = panes[0][0];
         lastTab = id;
+        if (lazy[id]) lazy[id].load();
         panes.forEach(([pid, , pane]) => {
           const on = pid === id;
           pane.hidden = !on;

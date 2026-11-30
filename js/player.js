@@ -71,6 +71,182 @@ const Player = (() => {
   let lastPosSave = 0;
 
   // ------------------------------------------------------------------
+  // Statistik (ab 1.7.0)
+  //
+  // Zaehlt still, wie lange und wie oft Aufnahmen einer Freigabe gehoert
+  // werden - nur bei Links und "Mit mir geteilt", nie in den eigenen
+  // Dateien. Ohne Personenbezug: Gemeldet werden nur Pfad, Monat,
+  // Sekunden und Anzahl. Gesammelt wird im Geraet (localStorage) und
+  // gebuendelt gesendet: alle paar Minuten, beim Anhalten, beim Verlassen
+  // und sobald nach einer Offline-Zeit wieder Verbindung besteht. Der
+  // Hoerer sieht davon nichts; Fehler bleiben still.
+  //
+  // Eine Wiedergabe zaehlt ab STATS_MIN_PLAY Sekunden Hoeren je
+  // geladenem Titel. Gezaehlt wird die abgespielte Zeit der Aufnahme
+  // (Spulen zaehlt nicht).
+  // ------------------------------------------------------------------
+  const Stats = (() => {
+    const KEY = 'audioarchive_stats';
+    const MIN_PLAY = 30;
+    const FLUSH_MS = 3 * 60 * 1000;
+    const SAVE_MS = 15 * 1000;
+    const MAX_ENTRIES = 1000;
+    const BATCH = 100;
+    const cfg = (typeof AudioArchive !== 'undefined') ? AudioArchive : null;
+    let queue = {};
+    try {
+      const stored = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (stored && typeof stored === 'object') queue = stored;
+    } catch (e) { /* ohne Speicher: nur bis zum Verlassen der Seite */ }
+    let cur = null;
+    let lastSave = 0;
+    let lastFlush = Date.now();
+    let flushing = false;
+
+    /** Wohin gemeldet wird: 's:<token>' (Link) oder 'in:<id>' (Mit mir geteilt); sonst null. */
+    function scopeOf(track) {
+      if (!cfg || !track || typeof track.path !== 'string') return null;
+      if (cfg.apiToken) return 's:' + cfg.apiToken;
+      if (typeof track.source === 'string' && /^in:\d+$/.test(track.source)) return track.source;
+      return null;
+    }
+
+    function month() {
+      const d = new Date();
+      return d.getFullYear() * 100 + d.getMonth() + 1;
+    }
+
+    function save(force) {
+      if (!force && Date.now() - lastSave < SAVE_MS) return;
+      lastSave = Date.now();
+      try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch (e) { /* Speicher voll */ }
+    }
+
+    function add(seconds, plays) {
+      if (!cur || !cur.scope) return;
+      const m = month();
+      const k = cur.scope + '|' + m + '|' + cur.path;
+      let e = queue[k];
+      if (!e) {
+        const keys = Object.keys(queue);
+        if (keys.length >= MAX_ENTRIES) {
+          // Sehr lange offline: aelteste Monate zuerst aufgeben
+          keys.sort((a, b) => queue[a].m - queue[b].m).slice(0, keys.length - MAX_ENTRIES + 1)
+            .forEach((x) => delete queue[x]);
+        }
+        e = queue[k] = { c: cur.scope, m, p: cur.path, t: 0, n: 0 };
+      }
+      e.t += seconds;
+      e.n += plays;
+      save(plays > 0);
+    }
+
+    /** Neuer Titel geladen. */
+    function begin(track) {
+      const scope = scopeOf(track);
+      cur = scope ? { scope, path: track.path, last: null, frac: 0, heard: 0, counted: false } : null;
+    }
+
+    /** Bei jedem timeupdate: abgespielte Zeit seit dem letzten Aufruf. */
+    function tick(time, playing) {
+      if (!cur) return;
+      if (!playing || !isFinite(time)) {
+        cur.last = null;
+        return;
+      }
+      if (cur.last !== null) {
+        const delta = time - cur.last;
+        // Kleine Schritte sind Abspielen; Spruenge sind Spulen
+        if (delta > 0 && delta < 5) {
+          cur.frac += delta;
+          cur.heard += delta;
+          const whole = Math.floor(cur.frac);
+          let plays = 0;
+          if (!cur.counted && cur.heard >= MIN_PLAY) {
+            cur.counted = true;
+            plays = 1;
+          }
+          if (whole > 0 || plays > 0) {
+            cur.frac -= whole;
+            add(whole, plays);
+          }
+        }
+      }
+      cur.last = time;
+      if (Date.now() - lastFlush > FLUSH_MS) flush(false);
+    }
+
+    function seeking() {
+      if (cur) cur.last = null;
+    }
+
+    /** Gesammeltes senden; keepalive beim Verlassen der Seite. */
+    async function flush(leaving) {
+      save(true);
+      if (!cfg || flushing || navigator.onLine === false) return;
+      const keys = Object.keys(queue);
+      if (keys.length === 0) return;
+      lastFlush = Date.now();
+      flushing = !leaving;
+      const groups = {};
+      keys.forEach((k) => {
+        const e = queue[k];
+        if (!e || typeof e.c !== 'string') { delete queue[k]; return; }
+        (groups[e.c] = groups[e.c] || []).push(k);
+      });
+      try {
+        for (const scope of Object.keys(groups)) {
+          for (let i = 0; i < groups[scope].length; i += BATCH) {
+            const batch = groups[scope].slice(i, i + BATCH).map((k) => ({ k, ...queue[k] }));
+            const body = scope.startsWith('s:')
+              ? { s: scope.slice(2), items: [] }
+              : { source: scope, items: [] };
+            body.items = batch.map((e) => ({ p: e.p, m: e.m, t: e.t, n: e.n }));
+            let res;
+            try {
+              res = await fetch(cfg.api('stats'), {
+                method: 'POST',
+                credentials: 'same-origin',
+                keepalive: !!leaving,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+              });
+            } catch (err) {
+              return; // keine Verbindung: spaeter erneut
+            }
+            if (res.ok || res.status === 404) {
+              // Gesendetes abziehen (inzwischen Hinzugekommenes bleibt);
+              // 404 = Freigabe gibt es nicht mehr, dann verwerfen
+              batch.forEach((sent) => {
+                const e = queue[sent.k];
+                if (!e) return;
+                e.t -= sent.t;
+                e.n -= sent.n;
+                if (res.status === 404 || (e.t <= 0 && e.n <= 0)) delete queue[sent.k];
+              });
+              save(true);
+            } else {
+              break; // z. B. nicht (mehr) angemeldet: spaeter erneut
+            }
+          }
+        }
+      } finally {
+        flushing = false;
+      }
+    }
+
+    window.addEventListener('online', () => flush(false));
+    window.addEventListener('pagehide', () => { save(true); flush(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { save(true); flush(true); }
+    });
+    // Beim Start: was noch von frueher (offline) da ist
+    window.setTimeout(() => flush(false), 5000);
+
+    return { begin, tick, seeking, flush };
+  })();
+
+  // ------------------------------------------------------------------
   // Audioformate (ab 0.21.0)
   //
   // Neben MP3 zeigt die App alle Formate, die verbreitete Browser selbst
@@ -974,6 +1150,8 @@ const Player = (() => {
     rememberPosition(true);
     currentIndex = index;
     const track = playlist[index];
+    // Statistik (ab 1.7.0)
+    Stats.begin(track);
 
     mediaSessionNeedsRefresh = true;
     trackSerial++;
@@ -1102,6 +1280,7 @@ const Player = (() => {
   }
 
   audio.addEventListener('seeked', updatePositionState);
+  audio.addEventListener('seeking', () => Stats.seeking());
 
   audio.addEventListener('play', () => {
     // Auch ein vom System selbst fortgesetztes Abspielen zaehlt (ab 1.0.4)
@@ -1115,6 +1294,8 @@ const Player = (() => {
 
   audio.addEventListener('pause', () => {
     rememberPosition(true);
+    Stats.tick(audio.currentTime, false);
+    Stats.flush(false);
     // Vom System angehalten (Kopfhoerer ab, Anruf, ...): nicht weiterversuchen.
     // Das Neuladen selbst und das Titelende zaehlen nicht als Pause.
     // Ab 1.0.4: Kam die Pause vom System, wird gemerkt, ob vorher gespielt
@@ -1133,6 +1314,7 @@ const Player = (() => {
   });
 
   audio.addEventListener('timeupdate', () => {
+    Stats.tick(audio.currentTime, !audio.paused && !audio.seeking);
     if (!isFinite(audio.duration)) return;
     els.timeCurrent.textContent = formatTime(audio.currentTime);
     els.timeDuration.textContent = formatTime(audio.duration);

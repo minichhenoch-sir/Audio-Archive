@@ -22,6 +22,10 @@ including listeners without a Nextcloud account.
 - Links that users create in the app for any folder (password, expiry date,
   own design, offline/download on or off, display names for files and
   folders – set up with a builder, dates in any format and language)
+- Personal accounts for links as an alternative to one shared password
+  (CSV/spreadsheet import, invitation and password reset by e-mail)
+- Statistics per share: listening time and plays per month and recording,
+  only sums without reference to persons, offline listening included
 - Comments and ratings per recording, overview and Excel export
 - Own colours, background image and cover images, or Nextcloud's look
 - Built-in manual for listeners and administrators (page and PDF, German)

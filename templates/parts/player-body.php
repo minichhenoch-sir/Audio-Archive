@@ -54,6 +54,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
      data-share-all="<?php echo $escape($_['shareAll'] ?? ''); ?>"
      data-api-token="<?php echo $escape($_['apiToken']); ?>"
      data-open-access="<?php echo $escape($_['openAccess']); ?>"
+     data-account-login="<?php echo $escape($_['accountLogin'] ?? ''); ?>"
      data-from-admin="<?php echo $escape($_['fromAdmin'] ?? ''); ?>"
      data-name-rules="<?php echo $escape($_['nameRules'] ?? '[]'); ?>"
      data-offline-open="<?php echo $escape($_['offlineOpen'] ?? ''); ?>"
@@ -112,6 +113,15 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
     <p class="login-subtitle" id="login-subtitle" hidden></p>
     <p class="login-hint">Bitte das Zugangspasswort eingeben.</p>
     <form id="login-form" autocomplete="off">
+      <!-- Name oder E-Mail bei Links mit persoenlichen Konten (ab 1.7.0) -->
+      <input
+        type="text"
+        id="login-user"
+        name="username"
+        placeholder="Name oder E-Mail"
+        autocomplete="username"
+        hidden
+      >
       <input
         type="password"
         id="login-password"
@@ -122,6 +132,8 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
       >
       <button type="submit" id="login-submit">Anmelden</button>
       <p class="login-error" id="login-error" hidden></p>
+      <button type="button" class="login-forgot" id="login-forgot" hidden>Passwort vergessen?</button>
+      <p class="login-info" id="login-info" hidden></p>
     </form>
   </div>
 </section>

@@ -2507,3 +2507,64 @@ Geprüft in der Test-Nextcloud 34.0.3 (Playwright): Neuladen und Zurück,
 Wischen (lang lädt neu, kurz nicht), Seitenleiste, Bedingung über den Link
 („GD_*“ ja, „Jugend“ nein), Speichern und erneutes Laden der Regel, Tab-Reihenfolge,
 Bilderwahl der Anleitung, `manual-check.sh`.
+
+## 1.7.0: Statistik je Freigabe, persönliche Konten für Links
+
+Wünsche von Henoch (Chat, 30.11.2026): Statistik „wie viel pro Link gehört
+wird“, offline Gehörtes beim Online-Gehen mitzählen, der Hörer merkt nichts,
+keine Auswertung nach Personen. Dazu umschaltbare „Konten“ für Links (Name,
+E-Mail für „Passwort vergessen“, Passwort; Liste als CSV/Tabelle). Die App
+darf dabei nicht belastet werden.
+
+Entscheidungen im Chat: je Link **und** je Aufnahme, nach Monat; sehen darf
+die Statistik **nur der Ersteller**; Zugang in **3 Stufen** (offen /
+gemeinsames Passwort / persönliche Konten); Passwort legt die Person über
+eine **Mail** selbst fest, der Ersteller kann es aber auch setzen.
+
+- **Neue Tabellen** (Migration `Version10700…`): `audioarchive_stats`
+  (Freigabe, Monat JJJJMM, Pfad + sha1, Sekunden, Wiedergaben; eindeutiger
+  Index, je Aufnahme/Monat eine Zeile, die hochgezählt wird) und
+  `audioarchive_accounts` (Name, Kleinschreibung zum Anmelden, E-Mail,
+  Passwort-Hash, Hash des Mail-Schlüssels mit Ablauf, letzte Mail).
+- **Statistik im Player** (`js/player.js`, Modul `Stats`): zählt die
+  abgespielte Zeit (Sprünge > 5 s = Spulen, zählen nicht), eine Wiedergabe ab
+  30 s je geladenem Titel. Nur bei Links (`s=`) und „Mit mir geteilt“
+  (`in:<id>`). Warteschlange in `localStorage` (`audioarchive_stats`),
+  gesendet gebündelt alle 3 Minuten, beim Anhalten, beim Verlassen
+  (`keepalive`) und beim Ereignis `online`. Gesendetes wird abgezogen,
+  nicht gelöscht (inzwischen Hinzugekommenes bleibt); 404 = Freigabe weg →
+  verwerfen; 401 = später erneut. Höchstens 1000 Einträge, 100 je Anfrage.
+- **Endpunkt** `POST /api/stats`: Zugang wie beim Abspielen
+  (`ContentScope::resolve`), ohne Anfrage-Token (keepalive beim Verlassen),
+  unbekannter Token gedrosselt. Obergrenzen je Eintrag, Pfade geprüft.
+  Auswertung `GET /api/shares/{id}/stats` und Zurücksetzen nur für den
+  Ersteller (auch nicht für Administratoren).
+- **Konten** (`AccountService`, `AccountMailer`, `AccountController`):
+  Einstellung `access: 'accounts'` der Freigabe; das gemeinsame Passwort
+  bleibt gespeichert, gilt aber nicht. Anmeldung mit Name oder E-Mail
+  (`/api/public/login`, Feld `user`, derselbe Brute-Force-Schutz). Sitzung je
+  Link mit Fingerabdruck des Passwort-Hashes → neues Passwort oder gelöschtes
+  Konto beendet den Zugang sofort. „Angemeldet bleiben“ über
+  `RememberLogin` mit Art `acct` und Token `a<id>`.
+- **Mails** über Nextclouds Mailversand: Einladung (14 Tage) und
+  „Passwort vergessen“ (24 Stunden, gleiche Antwort für alle Namen, höchstens
+  alle 5 Minuten je Person, `AnonRateLimit`). Seite `/s/{token}/passwort`
+  ohne Skript (Gast-Rahmen); nach dem Speichern angemeldet und weiter zum Link.
+- **Oberfläche:** Teilen-Formular mit Auswahl „Zugang“ und neuen Tabs
+  „Konten“ (Liste, Bearbeiten, Mail, Löschen, einzeln hinzufügen, CSV laden,
+  aus Tabelle einfügen mit Erkennung von Tab/Semikolon/Komma, Überschriften
+  inkl. Vorname/Nachname, UTF-8 oder Windows-1252) und „Statistik“
+  (Summen, je Monat, je Aufnahme, CSV). Beide speichern sofort und zählen
+  nicht als ungespeicherte Änderung. Anmeldeseite mit Feld „Name oder
+  E-Mail“ und „Passwort vergessen?“; offline wird Name + Passwort geprüft.
+- Nebenbei: Hinweis auf der Anmeldekarte war dunkel auf dunkel, jetzt lesbar.
+
+Geprüft in der Test-Nextcloud 34.0.3 (Playwright): Update von 1.6.0
+(Migration), Link mit Konten anlegen, Import mit Fehlerzeilen, Einladungs-
+Mail (Fake-sendmail) und Passwort-Seite (zweite Nutzung abgelehnt),
+Anmeldung falsch/richtig, Wiedergabe zählt (Sekunden, 1 Wiedergabe),
+offline gesammelt und nach `online` nachgereicht, „Passwort vergessen“,
+„Angemeldet bleiben“ und Abmelden nach Passwortänderung durch den Ersteller,
+Link mit gemeinsamem Passwort unverändert, Statistik ohne Anmeldung 401,
+interne Freigabe zählt, eigene Dateien nicht, fremde Statistik/Konten 404,
+Löschen der Freigabe entfernt Statistik.

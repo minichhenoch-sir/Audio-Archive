@@ -34,7 +34,22 @@ class PublicAuthController extends Controller {
     #[PublicPage]
     #[NoCSRFRequired]
     #[BruteForceProtection(action: 'audioarchivePublicLogin')]
-    public function login(string $token = '', string $password = ''): DataResponse {
+    public function login(string $token = '', string $password = '', string $user = ''): DataResponse {
+        // Link mit persoenlichen Konten (ab 1.7.0): Name oder E-Mail plus
+        // eigenes Passwort; derselbe Brute-Force-Schutz
+        $share = $this->shares->findActive($token);
+        if ($share !== null && $share['accounts']) {
+            if ($this->shares->tryAccountLogin($share, $user, $password)) {
+                return new DataResponse(['success' => true, 'rememberUntil' => $this->shares->rememberedUntil()]);
+            }
+            $response = new DataResponse(
+                ['success' => false, 'error' => 'Name/E-Mail oder Passwort falsch.'],
+                Http::STATUS_UNAUTHORIZED
+            );
+            $response->throttle(['action' => 'audioarchivePublicLogin']);
+            return $response;
+        }
+
         // rememberUntil (ab 0.23.0): bis wann der Zugang gemerkt ist - die
         // App ueberspringt dann auch ohne Verbindung die Passwortabfrage
         if ($this->guard->tryPublicLogin($token, $password)) {
@@ -42,7 +57,6 @@ class PublicAuthController extends Controller {
         }
 
         // Kein Administrator-Link? Dann eine Freigabe eines Nutzers.
-        $share = $this->shares->findActive($token);
         if ($share !== null && $this->shares->tryLogin($share, $password)) {
             return new DataResponse(['success' => true, 'rememberUntil' => $this->shares->rememberedUntil()]);
         }
@@ -82,7 +96,8 @@ class PublicAuthController extends Controller {
                 'authenticated' => $share !== null && $this->shares->hasAccess($share),
                 'loggedInUser' => $this->guard->isLoggedInUser(),
                 'publicEnabled' => $share !== null,
-                'hasPassword' => $share !== null && $share['hasPassword'],
+                'hasPassword' => $share !== null && ($share['hasPassword'] || $share['accounts']),
+                'accounts' => $share !== null && $share['accounts'],
             ]);
         }
 
