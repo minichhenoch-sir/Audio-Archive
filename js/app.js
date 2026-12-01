@@ -4621,7 +4621,36 @@
     function renderShareItem(share, highlight) {
       const item = el('div', 'share-item' + (highlight ? ' is-new' : ''));
       item.appendChild(el('p', 'share-item-title', share.settings.title || share.folderName || 'Freigabe'));
-      item.appendChild(el('p', 'panel-hint', describe(share)));
+      // Reiter "Freigabe" und "Statistik" (ab 1.8.0) - die Statistik nur bei eigenen Freigaben
+      let overview = item;
+      if (share.own) {
+        const tabs = el('div', 'panel-tabs share-item-tabs');
+        tabs.setAttribute('role', 'tablist');
+        overview = el('div', 'share-item-pane');
+        const stats = statsView(share);
+        stats.el.classList.add('share-item-pane');
+        stats.el.hidden = true;
+        const tabFor = (label, pane, onShow) => {
+          const t = el('button', 'panel-tab', label);
+          t.type = 'button';
+          t.setAttribute('role', 'tab');
+          t.addEventListener('click', () => {
+            [overview, stats.el].forEach((p) => { p.hidden = p !== pane; });
+            tabs.querySelectorAll('.panel-tab').forEach((b) => {
+              b.classList.toggle('is-active', b === t);
+              b.setAttribute('aria-selected', b === t ? 'true' : 'false');
+            });
+            if (onShow) onShow();
+          });
+          return t;
+        };
+        const first = tabFor('Freigabe', overview);
+        first.classList.add('is-active');
+        first.setAttribute('aria-selected', 'true');
+        tabs.append(first, tabFor('Statistik', stats.el, () => stats.load()));
+        item.append(tabs, overview, stats.el);
+      }
+      overview.appendChild(el('p', 'panel-hint', describe(share)));
       const feedback = el('span', 'panel-hint share-feedback');
 
       if (share.kind !== 'internal') {
@@ -4631,7 +4660,7 @@
         input.readOnly = true;
         input.value = share.url;
         linkRow.append(input, button('Kopieren', '', () => copyLink(input, feedback)));
-        item.appendChild(linkRow);
+        overview.appendChild(linkRow);
       }
 
       const row = el('div', 'panel-row');
@@ -4656,7 +4685,7 @@
         }),
         feedback
       );
-      item.appendChild(row);
+      overview.appendChild(row);
       return item;
     }
 
@@ -4992,7 +5021,7 @@
       };
     }
 
-    // ---------- Statistik einer Freigabe (ab 1.7.0) ----------
+    // ---------- Statistik: Hilfen (ab 1.7.0) ----------
 
     function formatListened(seconds) {
       const s = Math.max(0, Math.round(seconds));
@@ -5008,36 +5037,168 @@
       return names[(month % 100) - 1] + ' ' + Math.floor(month / 100);
     }
 
-    function statsPane(share) {
-      const pane = group('Statistik');
-      ['input', 'change'].forEach((t) => pane.addEventListener(t, (e) => e.stopPropagation()));
-      pane.appendChild(el('p', 'panel-hint',
-        'Wie lange und wie oft über diese Freigabe gehört wurde – ohne Personenbezug, nur Summen. '
-        + 'Offline Gehörtes kommt dazu, sobald das Gerät wieder online ist. Eine Wiedergabe zählt ab 30 Sekunden Hören. Nur du siehst diese Zahlen.'));
-      const select = el('select', 'panel-input');
-      const body = el('div', '');
-      const status = el('p', 'panel-hint', 'Wird geladen …');
-      const base = AudioArchive.api('shares/' + share.id + '/stats');
-      let last = null;
-      pane.append(field('Zeitraum', select), status, body);
+    // ---------- Statistik in der Freigabeliste (ab 1.8.0) ----------
 
-      function render(data, month) {
-        last = data;
-        body.textContent = '';
-        status.hidden = true;
-        // Auswahl der Monate
-        const current = String(month || 0);
-        select.textContent = '';
-        const optAll = el('option', '', 'Gesamt');
-        optAll.value = '0';
-        select.appendChild(optAll);
-        data.months.forEach((m) => {
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    function svg(tag, attrs) {
+      const e = document.createElementNS(SVGNS, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, String(v)));
+      return e;
+    }
+
+    /** Achse: runde Obergrenze und 3 Teilstriche. */
+    function niceMax(max, metric) {
+      if (max <= 0) return metric === 'seconds' ? 600 : 3;
+      const unit = metric === 'seconds' ? (max >= 7200 ? 3600 : 60) : 1;
+      const v = max / unit;
+      const pow = Math.pow(10, Math.floor(Math.log10(v)));
+      const step = [1, 2, 2.5, 5, 10].map((f) => f * pow).find((x) => x * 3 >= v) || 10 * pow;
+      return Math.max(step * 3, 3) * unit;
+    }
+
+    function axisLabel(value, metric) {
+      if (metric !== 'seconds') return String(Math.round(value));
+      return value >= 3600 ? (Math.round((value / 3600) * 10) / 10).toString().replace('.', ',') + ' Std.'
+        : Math.round(value / 60) + ' Min.';
+    }
+
+    /**
+     * Liniendiagramm fuer eine Reihe: points = [{label, tip, value}].
+     * Duenne Linie, leichte Flaeche, zurueckhaltendes Raster; beim Zeigen
+     * Fadenkreuz mit Wert. showLabel(i) entscheidet, welche x-Beschriftung steht.
+     */
+    function lineChart(title, points, metric, showLabel) {
+      const wrap = el('figure', 'stats-chart');
+      wrap.appendChild(el('figcaption', 'stats-chart-title', title));
+      const W = 640;
+      const H = 200;
+      const L = 58;
+      const R = 12;
+      const T = 10;
+      const B = 30;
+      const iw = W - L - R;
+      const ih = H - T - B;
+      const max = niceMax(Math.max(0, ...points.map((p) => p.value)), metric);
+      const x = (i) => L + (points.length === 1 ? iw / 2 : (i * iw) / (points.length - 1));
+      const y = (v) => T + ih - (v / max) * ih;
+      const chart = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'stats-svg', role: 'img', 'aria-label': title });
+      for (let g = 0; g <= 3; g++) {
+        const v = (max * g) / 3;
+        chart.appendChild(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: g === 0 ? 'stats-axis' : 'stats-grid' }));
+        const t = svg('text', { x: L - 8, y: y(v) + 4, class: 'stats-tick', 'text-anchor': 'end' });
+        t.textContent = axisLabel(v, metric);
+        chart.appendChild(t);
+      }
+      points.forEach((p, i) => {
+        if (!showLabel(i)) return;
+        // Rand: erste/letzte Beschriftung nach innen ausrichten
+        const anchor = x(i) > W - R - 24 ? 'end' : 'middle';
+        const t = svg('text', { x: anchor === 'end' ? W - 2 : x(i), y: H - 8, class: 'stats-tick', 'text-anchor': anchor });
+        t.textContent = p.label;
+        chart.appendChild(t);
+      });
+      const coords = points.map((p, i) => x(i) + ',' + y(p.value));
+      if (points.length > 1) {
+        chart.appendChild(svg('polygon', {
+          points: x(0) + ',' + y(0) + ' ' + coords.join(' ') + ' ' + x(points.length - 1) + ',' + y(0),
+          class: 'stats-area',
+        }));
+      }
+      chart.appendChild(svg('polyline', { points: coords.join(' '), class: 'stats-line' }));
+      if (points.length === 1) chart.appendChild(svg('circle', { cx: x(0), cy: y(points[0].value), r: 4, class: 'stats-dot' }));
+
+      // Zeigen: Fadenkreuz, Punkt und Wert
+      const cross = svg('line', { y1: T, y2: T + ih, class: 'stats-cross' });
+      const dot = svg('circle', { r: 5, class: 'stats-dot' });
+      cross.style.display = 'none';
+      dot.style.display = 'none';
+      chart.append(cross, dot);
+      const tip = el('div', 'stats-tip');
+      tip.hidden = true;
+      const hit = svg('rect', { x: L, y: T, width: iw, height: ih, class: 'stats-hit' });
+      chart.appendChild(hit);
+      const show = (clientX) => {
+        const box = chart.getBoundingClientRect();
+        const px = ((clientX - box.left) / box.width) * W;
+        const i = Math.max(0, Math.min(points.length - 1,
+          Math.round(points.length === 1 ? 0 : ((px - L) / iw) * (points.length - 1))));
+        const p = points[i];
+        cross.setAttribute('x1', x(i));
+        cross.setAttribute('x2', x(i));
+        dot.setAttribute('cx', x(i));
+        dot.setAttribute('cy', y(p.value));
+        cross.style.display = '';
+        dot.style.display = '';
+        tip.textContent = p.tip + ': ' + (metric === 'seconds' ? formatListened(p.value) : p.value + ' Wiedergaben');
+        tip.hidden = false;
+        tip.style.left = Math.min(85, Math.max(15, (x(i) / W) * 100)) + '%';
+      };
+      const hide = () => {
+        cross.style.display = 'none';
+        dot.style.display = 'none';
+        tip.hidden = true;
+      };
+      hit.addEventListener('pointermove', (e) => show(e.clientX));
+      hit.addEventListener('pointerdown', (e) => show(e.clientX));
+      hit.addEventListener('pointerleave', hide);
+      const box = el('div', 'stats-chart-box');
+      box.append(chart, tip);
+      wrap.appendChild(box);
+      return wrap;
+    }
+
+    const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    const WEEKDAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+    function dayText(day) {
+      const s = String(day);
+      return s.slice(6, 8) + '.' + s.slice(4, 6) + '.' + s.slice(0, 4);
+    }
+
+    /** Statistik einer eigenen Freigabe, als Reiter am Eintrag der Freigabeliste. */
+    function statsView(share) {
+      const pane = el('div', 'stats-view');
+      const base = AudioArchive.api('shares/' + share.id + '/stats');
+      const controls = el('div', 'panel-row stats-controls');
+      const range = el('select', 'panel-input');
+      const metricSel = el('select', 'panel-input');
+      [['seconds', 'Hörzeit'], ['plays', 'Wiedergaben']].forEach(([v, l]) => {
+        const o = el('option', '', l);
+        o.value = v;
+        metricSel.appendChild(o);
+      });
+      metricSel.value = share.settings.statsMetric === 'plays' ? 'plays' : 'seconds';
+      controls.append(range, metricSel);
+      const status = el('p', 'panel-hint', 'Wird geladen …');
+      const body = el('div', '');
+      pane.append(controls, status, body);
+      let data = null;
+
+      function fillRanges(months, current) {
+        range.textContent = '';
+        [['all', 'Gesamt'], ['w4', 'Letzte 4 Wochen'], ['m3', 'Letzte 3 Monate'], ['m12', 'Letzte 12 Monate']]
+          .forEach(([v, l]) => {
+            const o = el('option', '', l);
+            o.value = v;
+            range.appendChild(o);
+          });
+        months.slice().reverse().forEach((m) => {
           const o = el('option', '', formatMonth(m.month));
           o.value = String(m.month);
-          select.appendChild(o);
+          range.appendChild(o);
         });
-        select.value = current;
+        range.value = current;
+      }
 
+      function render() {
+        body.textContent = '';
+        status.hidden = true;
+        const metric = metricSel.value;
+        const v = (o) => (o ? o[metric] || 0 : 0);
+        const charts = Array.isArray(data.charts) ? data.charts : [];
+        if (!data.enabled) {
+          body.appendChild(el('p', 'panel-hint',
+            'Die Statistik ist für diese Freigabe ausgeschaltet – es wird nichts gezählt. Einschalten unter „Bearbeiten“ → „Statistik“.'));
+        }
         if (data.months.length === 0) {
           body.appendChild(el('p', 'panel-hint', 'Noch keine Zahlen – sobald jemand über diese Freigabe hört, erscheinen sie hier.'));
           return;
@@ -5052,53 +5213,90 @@
           tile(String(data.items.length) + (data.more ? '+' : ''), 'Aufnahmen gehört'));
         body.appendChild(totals);
 
-        if (!month && data.months.length > 1) {
-          body.appendChild(el('span', 'panel-field-label', 'Je Monat'));
-          const max = Math.max(...data.months.map((m) => m.seconds), 1);
+        const needTime = charts.some((c) => ['hours', 'weekdays', 'weeks'].includes(c));
+        if (needTime) {
+          if (!data.timeSince) {
+            body.appendChild(el('p', 'panel-hint',
+              'Tageszeit, Wochentage und Wochen werden seit Version 1.8.0 gezählt – hier gibt es noch keine Daten dazu.'));
+          } else {
+            if (data.range === 'all' || (data.from && data.from < data.timeSince)) {
+              body.appendChild(el('p', 'panel-hint', 'Tageszeit, Wochentage und Wochen: gezählt seit ' + dayText(data.timeSince) + '.'));
+            }
+            if (charts.includes('hours')) {
+              body.appendChild(lineChart('Tageszeit', data.hours.map((h, i) => ({
+                label: i + ' Uhr', tip: i + '–' + (i + 1) + ' Uhr', value: v(h),
+              })), metric, (i) => i % 3 === 0));
+            }
+            if (charts.includes('weekdays')) {
+              body.appendChild(lineChart('Wochentage', data.weekdays.map((d, i) => ({
+                label: WEEKDAYS[i], tip: WEEKDAYS_LONG[i], value: v(d),
+              })), metric, () => true));
+            }
+            if (charts.includes('weeks') && data.weeks.length) {
+              const every = Math.max(1, Math.ceil(data.weeks.length / 8));
+              body.appendChild(lineChart('Wochen', data.weeks.map((w) => ({
+                label: 'KW ' + Number(w.week.split('W')[1]),
+                tip: 'KW ' + Number(w.week.split('W')[1]) + ' (ab ' + dayText(w.start) + ')',
+                value: v(w),
+              })), metric, (i) => (data.weeks.length - 1 - i) % every === 0));
+            }
+          }
+        }
+        if (charts.includes('months')) {
+          const list = data.from
+            ? data.months.filter((m) => m.month >= Math.floor(data.from / 100) && m.month <= Math.floor(data.to / 100))
+            : data.months;
+          if (list.length) {
+            const every = Math.max(1, Math.ceil(list.length / 8));
+            body.appendChild(lineChart('Monate', list.map((m) => ({
+              label: formatMonth(m.month).replace(/^(\S{3})\S*/, '$1'), tip: formatMonth(m.month), value: v(m),
+            })), metric, (i) => (list.length - 1 - i) % every === 0));
+          }
+        }
+        if (charts.includes('items') && data.items.length) {
+          const head = el('span', 'panel-field-label', 'Je Aufnahme');
+          body.appendChild(head);
+          if (data.itemsWholeMonths) {
+            body.appendChild(el('p', 'panel-hint', 'Aufnahmen werden je Monat gezählt – hier ganze Monate des Zeitraums.'));
+          }
+          const items = data.items.slice().sort((a, b) => v(b) - v(a));
+          const top = v(items[0]) || 1;
           const t = el('table', 'aa-table');
           const h = el('tr', '');
-          [['Monat', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
+          [['Aufnahme', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
           t.appendChild(h);
-          data.months.forEach((m) => {
+          items.slice(0, 50).forEach((item) => {
             const tr = el('tr', '');
-            const name = el('td', '', formatMonth(m.month));
+            const cell = el('td', '');
+            const parts = item.path.split('/');
+            cell.appendChild(el('span', '', parts.pop().replace(/\.[a-z0-9]{2,4}$/i, '')));
+            if (parts.length) cell.appendChild(el('span', 'aa-sub', parts.join(' / ')));
             const bar = el('span', 'stats-bar');
-            bar.style.width = Math.max(2, Math.round((m.seconds / max) * 100)) + '%';
-            name.appendChild(bar);
-            tr.append(name, el('td', 'aa-num', formatListened(m.seconds)), el('td', 'aa-num', String(m.plays)));
+            bar.style.width = Math.max(2, Math.round((v(item) / top) * 100)) + '%';
+            cell.appendChild(bar);
+            tr.append(cell, el('td', 'aa-num', formatListened(item.seconds)), el('td', 'aa-num', String(item.plays)));
             t.appendChild(tr);
           });
           body.appendChild(t);
+          if (items.length > 50) body.appendChild(el('p', 'panel-hint', 'Gezeigt werden die ersten 50 – alle stehen in der CSV-Datei.'));
         }
-
-        body.appendChild(el('span', 'panel-field-label', 'Je Aufnahme'));
-        const t = el('table', 'aa-table');
-        const h = el('tr', '');
-        [['Aufnahme', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
-        t.appendChild(h);
-        data.items.forEach((item) => {
-          const tr = el('tr', '');
-          const cell = el('td', '');
-          const parts = item.path.split('/');
-          // Dateiendung weglassen wie in der Liste; voller Pfad steht in der CSV
-          cell.appendChild(el('span', '', parts.pop().replace(/\.[a-z0-9]{2,4}$/i, '')));
-          if (parts.length) cell.appendChild(el('span', 'aa-sub', parts.join(' / ')));
-          tr.append(cell, el('td', 'aa-num', formatListened(item.seconds)), el('td', 'aa-num', String(item.plays)));
-          t.appendChild(tr);
-        });
-        body.appendChild(t);
-        if (data.more) body.appendChild(el('p', 'panel-hint', 'Gezeigt werden die meistgehörten 1000 Aufnahmen.'));
 
         const row = el('div', 'panel-row');
         row.append(
           button('Als CSV herunterladen', '', () => {
-            const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+            const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
             const lines = [['Aufnahme', 'Hörzeit (Minuten)', 'Wiedergaben'].map(q).join(';')];
-            last.items.forEach((i) => lines.push([q(i.path), (i.seconds / 60).toFixed(1).replace('.', ','), i.plays].join(';')));
+            data.items.forEach((i) => lines.push([q(i.path), (i.seconds / 60).toFixed(1).replace('.', ','), i.plays].join(';')));
+            if (data.timeSince) {
+              lines.push('', [q('Tageszeit'), q('Hörzeit (Minuten)'), q('Wiedergaben')].join(';'));
+              data.hours.forEach((x, i) => lines.push([q(i + '–' + (i + 1) + ' Uhr'), (x.seconds / 60).toFixed(1).replace('.', ','), x.plays].join(';')));
+              lines.push('', [q('Woche'), q('Hörzeit (Minuten)'), q('Wiedergaben')].join(';'));
+              data.weeks.forEach((w) => lines.push([q(w.week), (w.seconds / 60).toFixed(1).replace('.', ','), w.plays].join(';')));
+            }
             const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = 'statistik-' + (share.slug || share.id) + '-' + (select.value === '0' ? 'gesamt' : select.value) + '.csv';
+            a.download = 'statistik-' + (share.slug || share.id) + '-' + range.value + '.csv';
             document.body.appendChild(a);
             a.click();
             a.remove();
@@ -5107,7 +5305,8 @@
           button('Zurücksetzen', 'panel-button--danger', async () => {
             if (!window.confirm('Alle Zahlen dieser Freigabe löschen? Das lässt sich nicht rückgängig machen.')) return;
             try {
-              render(await request(base + '/reset', { method: 'POST' }), 0);
+              await request(base + '/reset', { method: 'POST' });
+              load('all');
             } catch (e) {
               status.textContent = e.message;
               status.hidden = false;
@@ -5117,19 +5316,20 @@
         body.appendChild(row);
       }
 
-      async function load(month) {
+      async function load(r) {
         status.textContent = 'Wird geladen …';
         status.hidden = false;
         try {
-          render(await request(base + (month ? '?month=' + month : '')), month);
+          data = await request(base + '?range=' + encodeURIComponent(r));
+          fillRanges(data.months, data.range);
+          render();
         } catch (e) {
           body.textContent = '';
-          status.textContent = /nicht gefunden/i.test(e.message)
-            ? 'Die Statistik sieht nur, wer die Freigabe angelegt hat.'
-            : e.message;
+          status.textContent = e.message;
         }
       }
-      select.addEventListener('change', () => load(Number(select.value) || 0));
+      range.addEventListener('change', () => load(range.value));
+      metricSel.addEventListener('change', () => { if (data) render(); });
 
       let loaded = false;
       return {
@@ -5137,8 +5337,49 @@
         load() {
           if (!loaded) {
             loaded = true;
-            load(0);
+            load('all');
           }
+        },
+      };
+    }
+
+    /** Einstellungen der Statistik im Bearbeiten-Formular (ab 1.8.0). */
+    function statsSettings(st, isNew) {
+      const pane = group('Statistik');
+      const on = checkbox('Statistik führen', isNew ? true : st.stats !== false);
+      pane.append(on.wrap, el('p', 'panel-hint',
+        'Zählt, wie lange und wie oft über diese Freigabe gehört wird – nur Summen, ohne Personen. Offline Gehörtes kommt dazu, '
+        + 'sobald das Gerät wieder online ist. Nur du siehst die Zahlen: in der Liste der Freigaben beim Eintrag unter „Statistik“. '
+        + 'Ausgeschaltet wird nichts gezählt; bisherige Zahlen bleiben.'));
+      const more = el('div', '');
+      const chosen = Array.isArray(st.statsCharts) ? st.statsCharts : ['hours', 'weekdays', 'weeks', 'items'];
+      const boxes = {};
+      more.appendChild(el('span', 'panel-field-label', 'Diagramme'));
+      [['hours', 'Tageszeit'], ['weekdays', 'Wochentage'], ['weeks', 'Wochen'], ['months', 'Monate'], ['items', 'Liste je Aufnahme']]
+        .forEach(([key, label]) => {
+          boxes[key] = checkbox(label, isNew ? key !== 'months' : chosen.includes(key));
+          more.appendChild(boxes[key].wrap);
+        });
+      const metric = el('select', 'panel-input');
+      [['seconds', 'Hörzeit'], ['plays', 'Wiedergaben']].forEach(([v, l]) => {
+        const o = el('option', '', l);
+        o.value = v;
+        metric.appendChild(o);
+      });
+      metric.value = st.statsMetric === 'plays' ? 'plays' : 'seconds';
+      more.appendChild(field('Diagramme zeigen zuerst', metric, 'In der Statistik lässt sich jederzeit umschalten.'));
+      pane.appendChild(more);
+      const sync = () => { more.hidden = !on.input.checked; };
+      on.input.addEventListener('change', sync);
+      sync();
+      return {
+        el: pane,
+        value() {
+          return {
+            stats: on.input.checked,
+            statsCharts: Object.keys(boxes).filter((k) => boxes[k].input.checked),
+            statsMetric: metric.value,
+          };
         },
       };
     }
@@ -5770,6 +6011,7 @@
           coverIcon: chosenCover,
           nameRules: rulesEditor ? rulesEditor.value() : (st.nameRules || []),
           access: accessMode && accessMode.value === 'accounts' ? 'accounts' : '',
+          ...statsUi.value(),
         };
         if (accessMode && accessMode.value === 'password' && !password.value && (isNew || !share.hasPassword)) {
           showError(error, 'Bitte ein Passwort eingeben – oder unter „Zugang“ „Offen“ wählen.');
@@ -5835,10 +6077,10 @@
       // Tabs statt eines langen Formulars (ab 1.5.0, Vikunja #73)
       // Konten (nur Links) und Statistik (ab 1.7.0) brauchen eine gespeicherte Freigabe
       if (!isNew && !isInternal) accountsUi = accountsPane(share, () => accessMode.value);
-      const statsUi = isNew ? null : statsPane(share);
+      const statsUi = statsSettings(st, isNew);
       if (accountsUi) panel.insertBefore(accountsUi.el, error);
       if (statsUi) panel.insertBefore(statsUi.el, error);
-      const lazy = { accounts: accountsUi, stats: statsUi };
+      const lazy = { accounts: accountsUi };
       const panes = [['access', 'Zugang', access], ['functions', 'Funktionen', functions],
         ['look', 'Aussehen', look], ['names', 'Namen', namesGroup],
         ['accounts', 'Konten', accountsUi && accountsUi.el], ['stats', 'Statistik', statsUi && statsUi.el]].filter((x) => x[2]);

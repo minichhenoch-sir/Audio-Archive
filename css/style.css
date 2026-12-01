@@ -3913,3 +3913,32 @@ body > .aa-comment-notice {
   background: var(--color-accent);
   opacity: 0.55;
 }
+
+/* Statistik als Liniendiagramme in der Freigabeliste (ab 1.8.0) */
+#audioarchive .share-item-tabs { margin: 4px 0 8px; }
+#audioarchive .stats-controls .panel-input { width: auto; flex: 0 1 auto; }
+#audioarchive .stats-chart { margin: 6px 0 14px; }
+#audioarchive .stats-chart-title { font-weight: 600; font-size: calc(0.85 * var(--aa-rem)); margin-bottom: 2px; }
+#audioarchive .stats-chart-box { position: relative; }
+#audioarchive .stats-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+#audioarchive .stats-grid { stroke: currentColor; stroke-opacity: 0.12; stroke-width: 1; }
+#audioarchive .stats-axis { stroke: currentColor; stroke-opacity: 0.3; stroke-width: 1; }
+#audioarchive .stats-tick { fill: currentColor; fill-opacity: 0.65; font-size: 12px; }
+#audioarchive .stats-line { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#audioarchive .stats-area { fill: var(--color-accent); fill-opacity: 0.12; stroke: none; }
+#audioarchive .stats-dot { fill: var(--color-accent); stroke: var(--aa-surface-button, #fff); stroke-width: 2; }
+#audioarchive .stats-cross { stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 3 3; }
+#audioarchive .stats-hit { fill: transparent; cursor: crosshair; }
+#audioarchive .stats-tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: calc(0.78 * var(--aa-rem));
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--color-ink, #222);
+  color: var(--color-cream, #fff);
+}
+#audioarchive.aa-design-nextcloud .stats-tip { background: var(--color-main-text, #222); color: var(--color-main-background, #fff); }

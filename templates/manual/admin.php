@@ -270,8 +270,9 @@ occ app:remove audioarchive</pre>
     <dd>Den Mailversand von Nextcloud prüfen (<em>Grundeinstellungen → E-Mail-Server</em>, „Test-E-Mail senden“). Ersteller
     können Passwörter auch selbst setzen.</dd>
     <dt>Welche Daten speichert die Statistik?</dt>
-    <dd>Je Freigabe, Monat und Aufnahme nur zwei Summen: Hörzeit und Zahl der Wiedergaben (ab 30 Sekunden) – keine Personen,
-    Geräte, Adressen oder Uhrzeiten. Sie sieht nur der Ersteller der Freigabe (auch Administratoren nicht) und kann sie dort
+    <dd>Je Freigabe, Monat und Aufnahme sowie je Freigabe, Tag und Stunde nur zwei Summen: Hörzeit und Zahl der
+    Wiedergaben (ab 30 Sekunden) – keine Personen, Geräte oder Adressen. Der Ersteller kann das Zählen je Freigabe
+    ausschalten. Sie sieht nur der Ersteller der Freigabe (auch Administratoren nicht) und kann sie dort
     zurücksetzen; mit der Freigabe wird sie gelöscht.</dd>
     <dt>Auf einem Link fehlen Aufnahmen.</dt>
     <dd>Ein Link zeigt nur den Ordner, für den er angelegt wurde, samt Unterordnern. Für weitere Ordner eigene Links in der App anlegen.</dd>

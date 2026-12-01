@@ -55,6 +55,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
      data-api-token="<?php echo $escape($_['apiToken']); ?>"
      data-open-access="<?php echo $escape($_['openAccess']); ?>"
      data-account-login="<?php echo $escape($_['accountLogin'] ?? ''); ?>"
+     data-stats-off="<?php echo $escape($_['statsOff'] ?? ''); ?>"
      data-from-admin="<?php echo $escape($_['fromAdmin'] ?? ''); ?>"
      data-name-rules="<?php echo $escape($_['nameRules'] ?? '[]'); ?>"
      data-offline-open="<?php echo $escape($_['offlineOpen'] ?? ''); ?>"

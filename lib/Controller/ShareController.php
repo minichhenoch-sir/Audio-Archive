@@ -614,6 +614,8 @@ class ShareController extends Controller {
             'hasPassword' => $share['hasPassword'],
             // Persoenliche Konten statt gemeinsamem Passwort (ab 1.7.0)
             'accounts' => $share['accounts'],
+            // Eigene Freigabe des Aufrufers: nur dann gibt es die Statistik (ab 1.8.0)
+            'own' => $share['creator'] === $this->uid(),
             'expires' => $share['expires'] === null ? '' : date('Y-m-d', $share['expires']),
             'expired' => $expired,
             'missing' => $folder === null,

@@ -248,7 +248,7 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   Eine Freigabe umfasst immer auch alle Unterordner.</p>
   <p>Die Einstellungen einer Freigabe stehen in <strong>Tabs</strong>: <em>Zugang</em> (Personen bzw. Link,
   Passwort oder Konten, Ablaufdatum), <em>Funktionen</em>, <em>Aussehen</em> und <em>Namen</em>; bei gespeicherten
-  Freigaben zusätzlich <em>Statistik</em> und bei Links <em>Konten</em>. Solange das Formular offen ist,
+  Freigaben bei Links zusätzlich <em>Konten</em>, und <em>Statistik</em> (an/aus und welche Diagramme). Solange das Formular offen ist,
   kannst du durch die Unterordner des geteilten Ordners klicken – es bleibt offen, und die Liste zeigt die Namen schon
   so, wie die Empfänger sie sehen werden, auch vor dem Speichern. Verlässt du den geteilten Ordner mit ungespeicherten
   Änderungen, fragt die App: <em>Speichern</em>, <em>Verwerfen</em> oder <em>Abbrechen</em>.</p>
@@ -287,10 +287,18 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <p>Die Konten sind keine Nextcloud-Konten; sie gelten nur für diesen Link und werden mit ihm gelöscht. Für die
   Mails muss in Nextcloud der Mailversand eingerichtet sein.</p>
   <h3>Statistik</h3>
-  <p>Im Tab <strong>„Statistik“</strong> siehst du, wie lange und wie oft über die Freigabe gehört wurde – insgesamt,
-  je Monat und je Aufnahme, auf Wunsch als CSV. Es sind nur <strong>Summen ohne Personenbezug</strong>: Niemand
-  sieht, wer was gehört hat, auch nicht bei persönlichen Konten. Offline Gehörtes zählt mit, sobald das Gerät wieder
-  online ist. Eine Wiedergabe zählt ab 30 Sekunden Hören. Die Statistik sieht nur, wer die Freigabe angelegt hat.</p>
+  <p>In der Liste der Freigaben (Fenster nach „Diesen Ordner teilen“) hat jede eigene Freigabe zwei Reiter:
+  <em>Freigabe</em> und <strong>„Statistik“</strong>. Dort siehst du als <strong>Liniendiagramme</strong>, zu welcher
+  <strong>Tageszeit</strong>, an welchen <strong>Wochentagen</strong> und in welchen <strong>Wochen</strong> gehört wurde
+  (auf Wunsch auch je <strong>Monat</strong>), dazu die Summen und die meistgehörten Aufnahmen. Oben wählst du den
+  Zeitraum (Gesamt, letzte 4 Wochen, 3 oder 12 Monate, ein bestimmter Monat) und ob Hörzeit oder Wiedergaben
+  gezeigt werden; mit dem Finger oder der Maus auf einem Diagramm erscheint der genaue Wert. „Als CSV herunterladen“
+  und „Zurücksetzen“ stehen darunter.</p>
+  <p>Im Bearbeiten-Formular schaltest du im Tab <strong>„Statistik“</strong> das Zählen an oder aus und wählst, welche
+  Diagramme erscheinen. Es sind nur <strong>Summen ohne Personenbezug</strong>: Niemand sieht, wer was gehört hat,
+  auch nicht bei persönlichen Konten. Offline Gehörtes zählt mit, sobald das Gerät wieder online ist. Eine Wiedergabe
+  zählt ab 30 Sekunden Hören. Die Statistik sieht nur, wer die Freigabe angelegt hat. Tageszeit, Wochentage und
+  Wochen werden seit Version 1.8.0 gezählt.</p>
   <h3>Namen anders anzeigen</h3>
   <p>Im Tab <strong>„Namen“</strong> legst du fest, wie Datei- und Ordnernamen für die Empfänger
   erscheinen – die Dateien selbst bleiben unverändert. Dafür gibt es einen <strong>Baukasten</strong>; Klammern

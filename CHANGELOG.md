@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.8.0 – 2026-12-01
+
+### Added
+- Statistics as line charts: time of day, weekdays, weeks and (optionally)
+  months, with time range (total, last 4 weeks, 3 or 12 months, a month) and
+  listening time or plays; hover or tap shows the exact value
+- The charts are directly in the list of shares: each own share has the tabs
+  "Share" and "Statistics"
+
+### Changed
+- In the edit form, the "Statistics" tab now only switches counting on or
+  off and chooses the charts; with counting off nothing is recorded
+
 ## 1.7.0 – 2026-11-30
 
 ### Added

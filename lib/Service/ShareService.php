@@ -108,7 +108,16 @@ class ShareService {
         // persoenliche Konten (AccountService). Das gemeinsame Passwort
         // bleibt dabei gespeichert, gilt aber nicht.
         'access' => '',
+        // Statistik (ab 1.8.0): zaehlen an/aus, welche Diagramme die Ansicht
+        // in der Freigabeliste zeigt und welche Groesse sie vorauswaehlt
+        'stats' => true,
+        'statsCharts' => self::STATS_CHARTS_DEFAULT,
+        'statsMetric' => 'seconds',
     ];
+
+    /** Diagramme der Statistik (ab 1.8.0) */
+    public const STATS_CHARTS = ['hours', 'weekdays', 'weeks', 'months', 'items'];
+    public const STATS_CHARTS_DEFAULT = ['hours', 'weekdays', 'weeks', 'items'];
 
     /** Hoechstzahl an Namensmustern je Freigabe. */
     /** Eigene Namen fuer einzelne Ordner/Dateien je Freigabe (ab 1.4.0) */
@@ -852,6 +861,10 @@ class ShareService {
                 $out[$key] = is_array($value) ? StyleTokens::normalize($value) : null;
             } elseif ($key === 'nameRules') {
                 $out[$key] = self::normalizeNameRules($value);
+            } elseif ($key === 'statsCharts') {
+                $out[$key] = is_array($value)
+                    ? array_values(array_intersect(self::STATS_CHARTS, array_map('strval', $value)))
+                    : self::STATS_CHARTS_DEFAULT;
             } elseif (is_int($default)) {
                 $out[$key] = max(0, (int)$value);
             } elseif (is_bool($default)) {
@@ -876,6 +889,9 @@ class ShareService {
         }
         if (!in_array($out['noticeClosable'], ['', 'yes', 'no'], true)) {
             $out['noticeClosable'] = '';
+        }
+        if (!in_array($out['statsMetric'], ['seconds', 'plays'], true)) {
+            $out['statsMetric'] = 'seconds';
         }
         if ($out['access'] !== self::ACCESS_ACCOUNTS) {
             $out['access'] = '';

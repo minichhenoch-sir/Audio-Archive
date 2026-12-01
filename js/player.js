@@ -106,14 +106,9 @@ const Player = (() => {
     /** Wohin gemeldet wird: 's:<token>' (Link) oder 'in:<id>' (Mit mir geteilt); sonst null. */
     function scopeOf(track) {
       if (!cfg || !track || typeof track.path !== 'string') return null;
-      if (cfg.apiToken) return 's:' + cfg.apiToken;
+      if (cfg.apiToken) return cfg.statsOff ? null : 's:' + cfg.apiToken;
       if (typeof track.source === 'string' && /^in:\d+$/.test(track.source)) return track.source;
       return null;
-    }
-
-    function month() {
-      const d = new Date();
-      return d.getFullYear() * 100 + d.getMonth() + 1;
     }
 
     function save(force) {
@@ -122,22 +117,35 @@ const Player = (() => {
       try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch (e) { /* Speicher voll */ }
     }
 
-    function add(seconds, plays) {
-      if (!cur || !cur.scope) return;
-      const m = month();
-      const k = cur.scope + '|' + m + '|' + cur.path;
+    /** Eintrag holen oder anlegen; sehr lange offline: aelteste zuerst aufgeben. */
+    function entry(k, init) {
       let e = queue[k];
       if (!e) {
         const keys = Object.keys(queue);
         if (keys.length >= MAX_ENTRIES) {
-          // Sehr lange offline: aelteste Monate zuerst aufgeben
-          keys.sort((a, b) => queue[a].m - queue[b].m).slice(0, keys.length - MAX_ENTRIES + 1)
+          const age = (x) => (queue[x].d ? Math.floor(queue[x].d / 100) : queue[x].m) || 0;
+          keys.sort((a, b) => age(a) - age(b)).slice(0, keys.length - MAX_ENTRIES + 1)
             .forEach((x) => delete queue[x]);
         }
-        e = queue[k] = { c: cur.scope, m, p: cur.path, t: 0, n: 0 };
+        e = queue[k] = init;
       }
+      return e;
+    }
+
+    function add(seconds, plays) {
+      if (!cur || !cur.scope) return;
+      const now = new Date();
+      const m = now.getFullYear() * 100 + now.getMonth() + 1;
+      // Je Aufnahme und Monat
+      const e = entry(cur.scope + '|' + m + '|' + cur.path, { c: cur.scope, m, p: cur.path, t: 0, n: 0 });
       e.t += seconds;
       e.n += plays;
+      // Je Tag und Stunde fuer die Diagramme (ab 1.8.0), Ortszeit
+      const d = m * 100 + now.getDate();
+      const h = now.getHours();
+      const te = entry('T|' + cur.scope + '|' + d + '|' + h, { c: cur.scope, d, h, t: 0, n: 0 });
+      te.t += seconds;
+      te.n += plays;
       save(plays > 0);
     }
 
@@ -201,7 +209,8 @@ const Player = (() => {
             const body = scope.startsWith('s:')
               ? { s: scope.slice(2), items: [] }
               : { source: scope, items: [] };
-            body.items = batch.map((e) => ({ p: e.p, m: e.m, t: e.t, n: e.n }));
+            body.items = batch.filter((e) => e.p !== undefined).map((e) => ({ p: e.p, m: e.m, t: e.t, n: e.n }));
+            body.times = batch.filter((e) => e.d !== undefined).map((e) => ({ d: e.d, h: e.h, t: e.t, n: e.n }));
             let res;
             try {
               res = await fetch(cfg.api('stats'), {

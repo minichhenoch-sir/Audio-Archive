@@ -43,7 +43,7 @@ class StatsController extends Controller {
     #[PublicPage]
     #[NoCSRFRequired]
     #[BruteForceProtection(action: 'audioarchivePublicPage')]
-    public function record(string $s = '', string $source = '', array $items = []): DataResponse {
+    public function record(string $s = '', string $source = '', array $items = [], array $times = []): DataResponse {
         $scope = $this->scope->resolve($source, $s);
         if (is_int($scope)) {
             $response = new DataResponse(['success' => false], $scope);
@@ -58,17 +58,28 @@ class StatsController extends Controller {
             // Eigene Dateien bzw. gemeinsamer Ordner: wird nicht gezaehlt
             return new DataResponse(['success' => true, 'recorded' => 0]);
         }
-        return new DataResponse(['success' => true, 'recorded' => $this->stats->record($share['id'], $items)]);
+        if (($share['settings']['stats'] ?? true) === false) {
+            // Statistik fuer diese Freigabe ausgeschaltet (ab 1.8.0): nichts zaehlen
+            return new DataResponse(['success' => true, 'recorded' => 0, 'off' => true]);
+        }
+        return new DataResponse(['success' => true, 'recorded' => $this->stats->record($share['id'], $items, $times)]);
     }
 
     #[NoAdminRequired]
     #[NoCSRFRequired]
-    public function index(int $id, int $month = 0): DataResponse {
+    public function index(int $id, string $range = 'all'): DataResponse {
         $share = $this->own($id);
         if (!is_array($share)) {
             return $share;
         }
-        return new DataResponse($this->stats->summary($share['id'], $month));
+        if (!in_array($range, ['all', 'w4', 'm3', 'm12'], true) && !preg_match('/^\d{6}$/', $range)) {
+            $range = 'all';
+        }
+        return new DataResponse($this->stats->summary($share['id'], $range) + [
+            'enabled' => ($share['settings']['stats'] ?? true) !== false,
+            'charts' => $share['settings']['statsCharts'] ?? [],
+            'metric' => $share['settings']['statsMetric'] ?? 'seconds',
+        ]);
     }
 
     #[NoAdminRequired]
@@ -78,7 +89,7 @@ class StatsController extends Controller {
             return $share;
         }
         $this->stats->deleteForShare($share['id']);
-        return new DataResponse($this->stats->summary($share['id']));
+        return new DataResponse(['success' => true]);
     }
 
     private function own(int $id): array|DataResponse {

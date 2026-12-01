@@ -375,6 +375,8 @@ class PlayerPage {
             'openAccess' => ($share !== null && !$share['hasPassword'] && !$share['accounts']) ? '1' : '',
             // Link mit persoenlichen Konten (ab 1.7.0): Anmeldung mit Name/E-Mail
             'accountLogin' => ($share !== null && $share['accounts']) ? '1' : '',
+            // Statistik fuer diesen Link ausgeschaltet (ab 1.8.0): nichts sammeln
+            'statsOff' => ($share !== null && ($share['settings']['stats'] ?? true) === false) ? '1' : '',
             // Offline Gespeichertes ohne Passwort/PIN oeffnen (ab 0.39.0, Vikunja #53)
             'offlineOpen' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, true

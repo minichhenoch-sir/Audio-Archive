@@ -2568,3 +2568,36 @@ offline gesammelt und nach `online` nachgereicht, „Passwort vergessen“,
 Link mit gemeinsamem Passwort unverändert, Statistik ohne Anmeldung 401,
 interne Freigabe zählt, eigene Dateien nicht, fremde Statistik/Konten 404,
 Löschen der Freigabe entfernt Statistik.
+
+## 1.8.0: Statistik als Liniendiagramme in der Freigabeliste
+
+Wünsche von Henoch (Chat, 01.12.2026): Tageszeit und Wochen als Diagramm, für
+„Gesamt“ und Zeiträume; die Statistik nicht erst im Bearbeiten-Formular,
+sondern direkt in der Liste der Freigaben (Fenster nach „Diesen Ordner
+teilen“) je Freigabe als Reiter, als **Liniendiagramm**. Im Formular nur noch
+an/aus und wie es aussehen soll.
+
+- **Neue Tabelle** `audioarchive_stats_time` (Migration `Version10800…`):
+  je Freigabe, Tag (JJJJMMTT, Ortszeit des Hörers) und Stunde eine Zeile.
+  Der Player schreibt zusätzlich Einträge `{d, h, t, n}` in dieselbe
+  Warteschlange und sendet sie als `times` mit; Server begrenzt je Eintrag
+  auf 3600 s. Ältere Zahlen (1.7.0) gibt es nur je Monat – Hinweis „gezählt
+  seit …“ in der Ansicht.
+- **Auswertung** `GET /api/shares/{id}/stats?range=all|w4|m3|m12|JJJJMM`:
+  Monate, Aufnahmen (ganze Monate), Stunden (24), Wochentage (Mo–So), Wochen
+  (ISO, lückenlos aufgefüllt), Summen; dazu die Einstellungen der Freigabe.
+- **Einstellungen** der Freigabe: `stats` (an/aus, Vorgabe an),
+  `statsCharts` (hours, weekdays, weeks, months, items; Vorgabe ohne months),
+  `statsMetric` (seconds/plays). Aus: Server zählt nichts (`off: true`), auf
+  Link-Seiten sammelt der Player gar nicht erst (`data-stats-off`).
+- **Oberfläche:** Eintrag in der Freigabeliste mit Reitern „Freigabe“ und
+  „Statistik“ (nur eigene, `present()` liefert `own`). Liniendiagramme als
+  eigenes SVG (2 px Linie, leichte Fläche, 3 Rasterlinien, Fadenkreuz mit
+  Wert beim Zeigen/Tippen), Summen, Aufnahmen mit Balken (erste 50), CSV inkl.
+  Tageszeit und Wochen, Zurücksetzen. Im Formular Tab „Statistik“ mit
+  Schalter, Diagramm-Auswahl und Vorauswahl Hörzeit/Wiedergaben.
+
+Geprüft in der Test-Nextcloud 34.0.3 (Playwright): Update 1.7.0 → 1.8.0,
+Beispieldaten über 10 Wochen, Ansicht und Zeigen im Diagramm, Zeitraum
+„letzte 4 Wochen“, Einstellungen im Formular, ausgeschaltet → nichts gezählt
+und Link-Seite sammelt nicht, echte Wiedergabe schreibt Stunde und Monat.
