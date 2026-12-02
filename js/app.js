@@ -6600,6 +6600,173 @@
     }
   })();
 
+  /* ------------------------------------------------------------------
+   * Einstellbare Breite (ab 1.9.0, Vikunja #75, Vorschlag von Hans)
+   *
+   * Liste und Player-Leiste folgen der CSS-Variablen --aa-content-width
+   * (style.css). Einstellbar auf zwei Wegen:
+   *   - am linken oder rechten Rand der Liste ziehen: Die Liste waechst
+   *     symmetrisch zur Mitte; Doppelklick stellt die Standardbreite her,
+   *     Pfeiltasten aendern sie in 20-px-Schritten
+   *   - Schieberegler in der Darstellung (Zahnrad)
+   * Gespeichert wird je Geraet im Browser (localStorage) - die passende
+   * Breite haengt vom Bildschirm ab, nicht vom Konto. So geht es auch
+   * ueber geteilte Links ohne Konto.
+   * ------------------------------------------------------------------ */
+  (() => {
+    const KEY = 'audioarchive_content_width';
+    const DEFAULT = 640;
+    const MIN = 480;
+    const MAX = 1620; // ab hier: volle Breite
+    const STEP = 20;
+    const root = document.getElementById('audioarchive');
+    const library = document.getElementById('library');
+    if (!root || !library) return;
+
+    function normalize(v) {
+      if (v === 'full') return 'full';
+      const n = Math.round(Number(v) / STEP) * STEP;
+      if (!Number.isFinite(n)) return DEFAULT;
+      if (n >= MAX) return 'full';
+      return Math.max(MIN, n);
+    }
+    function read() {
+      try {
+        const v = localStorage.getItem(KEY);
+        return v ? normalize(v === 'full' ? 'full' : parseInt(v, 10)) : DEFAULT;
+      } catch (e) {
+        return DEFAULT;
+      }
+    }
+    function text(v) {
+      return v === 'full' ? 'Volle Breite' : v + ' px';
+    }
+
+    let current = DEFAULT;
+    const label = document.createElement('div');
+    label.className = 'aa-width-label';
+    label.hidden = true;
+    root.appendChild(label);
+
+    const slider = document.getElementById('us-width');
+    const sliderOut = document.getElementById('us-width-value');
+    const resetBtn = document.getElementById('us-width-reset');
+
+    function apply(v, save) {
+      current = normalize(v);
+      if (current === DEFAULT) root.style.removeProperty('--aa-content-width');
+      else root.style.setProperty('--aa-content-width', current === 'full' ? '100%' : current + 'px');
+      root.classList.toggle('aa-width-full', current === 'full');
+      grips.forEach((g) => {
+        g.setAttribute('aria-valuenow', String(current === 'full' ? MAX : current));
+        g.setAttribute('aria-valuetext', text(current));
+      });
+      if (slider) slider.value = String(current === 'full' ? MAX : current);
+      if (sliderOut) sliderOut.textContent = text(current);
+      if (save) {
+        try {
+          if (current === DEFAULT) localStorage.removeItem(KEY);
+          else localStorage.setItem(KEY, String(current));
+        } catch (e) { /* privat oder voll - gilt dann nur bis zum Neuladen */ }
+      }
+    }
+
+    /** Platz, den die Liste hoechstens einnehmen kann. */
+    function available() {
+      const parent = library.parentElement;
+      const w = parent ? parent.clientWidth : 0;
+      return w || (mainScreen ? mainScreen.clientWidth : window.innerWidth);
+    }
+
+    const grips = ['is-left', 'is-right'].map((side) => {
+      const g = document.createElement('div');
+      g.className = 'aa-width-grip ' + side;
+      g.setAttribute('role', 'separator');
+      g.setAttribute('aria-orientation', 'vertical');
+      g.setAttribute('aria-label', 'Breite der Liste');
+      g.setAttribute('aria-valuemin', String(MIN));
+      g.setAttribute('aria-valuemax', String(MAX));
+      g.tabIndex = 0;
+      g.title = 'Ziehen ändert die Breite · Doppelklick: Standardbreite';
+      const pill = document.createElement('span');
+      pill.className = 'aa-width-grip-pill';
+      g.appendChild(pill);
+      library.appendChild(g);
+      return g;
+    });
+
+    grips.forEach((g) => {
+      let center = 0;
+      let avail = 0;
+      g.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        const rect = library.getBoundingClientRect();
+        center = rect.left + rect.width / 2;
+        avail = available();
+        g.setPointerCapture(ev.pointerId);
+        root.classList.add('aa-width-dragging');
+        label.textContent = text(current);
+        label.hidden = false;
+      });
+      g.addEventListener('pointermove', (ev) => {
+        if (!g.hasPointerCapture(ev.pointerId)) return;
+        const w = 2 * Math.abs(ev.clientX - center);
+        apply(w >= avail - 8 ? 'full' : w, false);
+        label.textContent = text(current);
+      });
+      const end = (ev) => {
+        if (!g.hasPointerCapture(ev.pointerId)) return;
+        g.releasePointerCapture(ev.pointerId);
+        root.classList.remove('aa-width-dragging');
+        label.hidden = true;
+        apply(current, true);
+      };
+      g.addEventListener('pointerup', end);
+      g.addEventListener('pointercancel', end);
+      g.addEventListener('dblclick', () => apply(DEFAULT, true));
+      g.addEventListener('keydown', (ev) => {
+        const base = current === 'full' ? MAX : current;
+        let next = null;
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') next = base + STEP;
+        else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') next = base - STEP;
+        else if (ev.key === 'Home') next = MIN;
+        else if (ev.key === 'End') next = 'full';
+        if (next === null) return;
+        ev.preventDefault();
+        ev.stopPropagation(); // nicht als Spulen im Player werten
+        apply(next, true);
+      });
+    });
+
+    if (slider) {
+      slider.min = String(MIN);
+      slider.max = String(MAX);
+      slider.step = String(STEP);
+      slider.addEventListener('input', () => apply(parseInt(slider.value, 10), true));
+    }
+    if (resetBtn) resetBtn.addEventListener('click', () => apply(DEFAULT, true));
+
+    /*
+     * Player-Leiste genau unter der Liste ausrichten: Mit Seitenleiste
+     * (Ordnerbaum) steht die Liste rechts von der Mitte - die Leiste stand
+     * bisher mittig im ganzen Fenster und war bei grosser Breite deutlich
+     * versetzt. Genutzt nur ab 700 px Fensterbreite (style.css).
+     */
+    function alignBar() {
+      const r = library.getBoundingClientRect();
+      if (!r.width) return; // Anmeldeseite: Liste unsichtbar
+      const vw = document.documentElement.clientWidth;
+      root.style.setProperty('--aa-bar-left', Math.max(0, Math.round(r.left)) + 'px');
+      root.style.setProperty('--aa-bar-right', Math.max(0, Math.round(vw - r.right)) + 'px');
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(alignBar).observe(library);
+    window.addEventListener('resize', alignBar);
+
+    apply(read(), false);
+    alignBar();
+  })();
+
   applySettingsFromDocument();
   checkSession();
 })();

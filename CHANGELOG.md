@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.9.0 – 2026-12-02
+
+### Added
+- Adjustable width of the list and the player bar: drag the left or right
+  edge of the list (it grows evenly from the centre, up to the full width;
+  double-click resets it to 640 px, arrow keys work too) or use the slider in
+  "Appearance". Stored per device, also for links without an account
+
+### Changed
+- On wide screens the player bar now sits exactly below the list, also when
+  the folder tree is shown on the left
+
 ## 1.8.0 – 2026-12-01
 
 ### Added

@@ -141,6 +141,14 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <h3>Sortieren</h3>
   <p>Neben dem Pfad steht die Sortierung: <strong>Name</strong>, <strong>Neueste</strong> oder
   <strong>Zufällig</strong>. Der Pfeil daneben dreht die Reihenfolge um. Dein Gerät merkt sich die Wahl.</p>
+  <h3>Breite der Liste</h3>
+  <p>Am Computer kannst du die Liste breiter oder schmaler machen: Fahre mit der Maus an den linken oder
+  rechten Rand der Liste, bis ein kleiner Balken erscheint, und <strong>ziehe</strong> ihn. Die Liste wächst
+  dabei gleichmäßig von der Mitte aus, die <strong>Player-Leiste</strong> unten wächst mit. Ganz nach außen
+  gezogen nutzt sie die volle Breite. Ein <strong>Doppelklick</strong> auf den Rand stellt die Standardbreite
+  (640&nbsp;px) wieder her. Mit Nextcloud-Konto gibt es dafür auch einen Schieberegler in der
+  <a href="#darstellung">Darstellung</a>. Dein Gerät merkt sich die Breite. Auf Handy und Tablet nutzt die Liste
+  ohnehin die ganze Bildschirmbreite.</p>
   <h3>Weiterhören</h3>
   <p>Hast du eine Aufnahme nicht zu Ende gehört, erscheint beim nächsten Öffnen über der Liste
   die Karte <strong>„Weiterhören“</strong> mit der Stelle, an der du aufgehört hast.</p>
@@ -390,6 +398,8 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
           $_['styleRef'], static fn ($i) => in_array($i['kind'], ['color', 'range', 'choice', 'switch'], true)
       ))));
       if ($styleLabels !== []) { ?> – dort einstellbar: <?php echo $escape(implode(', ', $styleLabels)); ?><?php } ?>,</li>
+    <li><strong>Breite</strong> der Liste und der Player-Leiste mit einem Schieberegler (ganz rechts = volle Breite,
+      „Standard“ = 640&nbsp;px); wird sofort gespeichert und gilt für dieses Gerät, siehe <a href="#finden">Breite der Liste</a>,</li>
     <li><strong>Funktionen:</strong> Favoriten, Kommentare und Bewertung ein- oder ausblenden, Wiederholen-Vorgabe,</li>
     <li><strong>Texte für „Meine Dateien“:</strong> eigener Titel, Zusatzzeile und Text über deinen eigenen Dateien
       (ohne Eintrag: Titel „Meine Dateien“, keine Zusatzzeile, kein Text). Über geteilten Ordnern stehen

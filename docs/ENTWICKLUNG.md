@@ -2601,3 +2601,37 @@ Geprüft in der Test-Nextcloud 34.0.3 (Playwright): Update 1.7.0 → 1.8.0,
 Beispieldaten über 10 Wochen, Ansicht und Zeigen im Diagramm, Zeitraum
 „letzte 4 Wochen“, Einstellungen im Formular, ausgeschaltet → nichts gezählt
 und Link-Seite sammelt nicht, echte Wiedergabe schreibt Stunde und Monat.
+
+## 1.9.0: Breite von Liste und Player-Leiste einstellbar
+
+Vorschlag von Hans (Vikunja #75, 02.12.2026), freigegeben von Henoch: Die
+Breite soll man selbst ändern können – am Rand ziehen (wächst von der Mitte
+aus) und zusätzlich in den Einstellungen; die Player-Leiste wächst mit.
+
+- **CSS-Variable** `--aa-content-width` auf `#audioarchive` (Vorgabe 640 px,
+  „volle Breite“ = 100 %). `.library` nutzt sie als `max-width`, die
+  Player-Leiste ab 700 px Fensterbreite als `max-width` minus 20 px – wie
+  bisher 640/620. Der große Player bleibt bildschirmbreit (`.is-expanded`
+  ist spezifischer).
+- **Griffe** (`.aa-width-grip`, von `app.js` in `#library` eingefügt) links
+  und rechts, nur mit Maus/Trackpad und ab 700 px. Ziehen setzt die Breite
+  auf den doppelten Abstand zur Mitte der Liste (also symmetrisch), Raster
+  20 px, 480 px bis 1600 px, darüber bzw. bis an den Rand = volle Breite.
+  Beim Ziehen zeigt oben eine Anzeige die Breite. Doppelklick = 640 px,
+  Pfeiltasten ±20 px, Pos1/Ende = schmalste/volle Breite.
+- **Schieberegler** in der Darstellung (Zahnrad, Abschnitt „Breite“) mit
+  Knopf „Standard (640 px)“; wirkt und speichert sofort, unabhängig von
+  „Übernehmen“.
+- **Speicherort** `localStorage` (`audioarchive_content_width`), also je
+  Gerät und Browser – die passende Breite hängt vom Bildschirm ab, nicht vom
+  Konto. Funktioniert so auch über Links ohne Konto (dort nur per Ziehen,
+  die Darstellung gibt es nur mit Konto).
+- **Player-Leiste unter der Liste:** `app.js` setzt `--aa-bar-left/right`
+  aus der Lage der Liste (ResizeObserver). Mit Ordnerbaum stand die Leiste
+  bisher mittig im ganzen Fenster und war gegenüber der Liste versetzt.
+
+Geprüft in der Test-Nextcloud 35.0.2 (Playwright, 1600×1000, Gestaltungen
+Klassisch und Standard): Ziehen auf 1000 px, Anzeige, gespeichert und nach
+Neuladen erhalten, bis an den Rand = volle Breite, Doppelklick = 640 px,
+Schieberegler und „Standard“, Leiste jeweils bündig unter der Liste, keine
+Skriptfehler; Handy 390 px: keine Griffe, Liste bildschirmbreit.

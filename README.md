@@ -28,7 +28,8 @@ including listeners without a Nextcloud account.
   and per recording; only sums without reference to persons, offline
   listening included, can be switched off per share
 - Comments and ratings per recording, overview and Excel export
-- Own colours, background image and cover images, or Nextcloud's look
+- Own colours, background image and cover images, or Nextcloud's look;
+  adjustable width of the list and player bar (drag the edge or use a slider)
 - Built-in manual for listeners and administrators (page and PDF, German)
 - "Help and contact" button that notifies a Nextcloud group
 

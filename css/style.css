@@ -402,7 +402,7 @@ body.has-bg-image #audioarchive .explorer-row.active {
 #audioarchive .library {
   flex: 1;
   padding: 18px 16px calc(var(--player-bar-space, 24px) + 24px);
-  max-width: 640px;
+  max-width: var(--aa-content-width, 640px);
   width: 100%;
   margin: 0 auto;
   transition: padding-bottom 0.15s ease;
@@ -3942,3 +3942,81 @@ body > .aa-comment-notice {
   color: var(--color-cream, #fff);
 }
 #audioarchive.aa-design-nextcloud .stats-tip { background: var(--color-main-text, #222); color: var(--color-main-background, #fff); }
+
+/* ---------- Einstellbare Breite (ab 1.9.0, Vikunja #75) ----------
+ * Liste und Player-Leiste folgen derselben Breite. Gesetzt wird
+ * --aa-content-width von app.js (Ziehen am Rand oder Schieberegler in der
+ * Darstellung); ohne eigenen Wert gelten die bisherigen 640 px.
+ * Der grosse Player bleibt bildschirmbreit (.is-expanded ist spezifischer). */
+#audioarchive .library {
+  max-width: var(--aa-content-width, 640px);
+  position: relative;
+}
+@media (min-width: 700px) {
+  #audioarchive .player-bar {
+    max-width: calc(var(--aa-content-width, 640px) - 20px);
+    /* von app.js gesetzt: Abstand der Liste zum Fensterrand links/rechts */
+    left: var(--aa-bar-left, 0px);
+    right: var(--aa-bar-right, 0px);
+  }
+}
+
+/* Griffe am linken und rechten Rand der Liste - nur mit Maus/Trackpad
+   und genug Platz; auf Handys und Tablets ist die Liste ohnehin so breit
+   wie der Bildschirm. */
+#audioarchive .aa-width-grip { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  #audioarchive .aa-width-grip {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14px;
+    cursor: ew-resize;
+    z-index: 2;
+    touch-action: none;
+    outline: none;
+  }
+  #audioarchive .aa-width-grip.is-left { left: 0; }
+  #audioarchive .aa-width-grip.is-right { right: 0; }
+  #audioarchive .aa-width-grip-pill {
+    position: sticky;
+    top: 42vh;
+    display: block;
+    width: 4px;
+    height: 46px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: rgba(128, 128, 128, 0.35);
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+  }
+  #audioarchive .library:hover > .aa-width-grip .aa-width-grip-pill { opacity: 1; }
+  #audioarchive .aa-width-grip:hover .aa-width-grip-pill,
+  #audioarchive .aa-width-grip:focus-visible .aa-width-grip-pill,
+  #audioarchive.aa-width-dragging .aa-width-grip-pill {
+    opacity: 1;
+    background: var(--color-accent, var(--color-primary-element, #00679e));
+  }
+}
+#audioarchive.aa-width-dragging,
+#audioarchive.aa-width-dragging * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+/* Anzeige der Breite waehrend des Ziehens */
+#audioarchive .aa-width-label {
+  position: fixed;
+  top: calc(12px + var(--safe-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.78);
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#audioarchive .aa-width-label[hidden] { display: none; }

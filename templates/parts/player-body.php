@@ -252,6 +252,25 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
         <div id="us-editor"></div>
       </fieldset>
 
+      <!-- Breite von Liste und Player-Leiste (ab 1.9.0, Vikunja #75) -->
+      <fieldset class="panel-group" id="us-width-group">
+        <legend>Breite</legend>
+        <div class="panel-field">
+          <span class="panel-field-label">Breite der Liste und der Player-Leiste</span>
+          <div class="aa-se-range">
+            <input type="range" id="us-width" min="480" max="1620" step="20" aria-label="Breite der Liste und der Player-Leiste">
+            <output id="us-width-value" class="aa-se-out" for="us-width"></output>
+          </div>
+          <span class="panel-hint">Ganz rechts = volle Breite. Gilt für dieses Gerät und wird sofort gespeichert.
+            Am Computer geht es auch, indem du am linken oder rechten Rand der Liste ziehst; ein Doppelklick
+            auf den Rand stellt die Standardbreite wieder her. Auf schmalen Bildschirmen nutzt die Liste immer
+            die ganze Breite.</span>
+        </div>
+        <div class="panel-row">
+          <button type="button" class="panel-button" id="us-width-reset">Standard (640 px)</button>
+        </div>
+      </fieldset>
+
       <fieldset class="panel-group" id="us-features">
         <legend>Funktionen</legend>
         <label class="panel-choice" id="us-favorites-wrap" hidden><input type="checkbox" id="us-favorites"> Favoriten (Stern) anzeigen</label>
