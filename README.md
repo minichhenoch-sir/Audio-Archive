@@ -32,6 +32,8 @@ including listeners without a Nextcloud account.
   adjustable width of the list and player bar (drag the edge or use a slider)
 - Built-in manual for listeners and administrators (page and PDF, German)
 - "Help and contact" button that notifies a Nextcloud group
+- Interface for a mobile app (Android and iOS, in preparation): login with
+  the Nextcloud account or with a share link
 
 The user interface is currently **German only**. An English translation is
 planned – help is welcome.

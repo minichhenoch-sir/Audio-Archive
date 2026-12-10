@@ -185,6 +185,17 @@ class PlayerPage {
         // Die oeffentliche Seite ist nie eingebettet - Gaeste haben keine
         // Nextcloud-Leiste.
         $embedded = $embedded && $publicToken === '';
+        $params = $this->params($publicToken, $embedded, $share);
+        return $this->respond($params, $embedded);
+    }
+
+    /**
+     * Alle Werte der Seite (ab 1.10.0 getrennt von build()): Die Handy-App
+     * holt dieselben Werte als JSON ueber AppController::config().
+     *
+     * @return array<string, mixed>
+     */
+    public function params(string $publicToken, bool $embedded = false, ?array $share = null): array {
 
         // Angemeldeter Nutzer - nur ausserhalb der oeffentlichen Seite
         // relevant: Dort gilt, was fuer den Link eingestellt ist.
@@ -418,7 +429,11 @@ class PlayerPage {
             // und in der Darstellung angezeigt
             'appVersion' => $this->appManager->getAppVersion(Application::APP_ID),
         ];
+        return $params;
+    }
 
+    /** Seite aus den Werten von params() */
+    private function respond(array $params, bool $embedded): TemplateResponse {
         $response = new TemplateResponse(
             Application::APP_ID,
             $embedded ? 'player-embedded' : 'player',

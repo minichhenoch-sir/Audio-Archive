@@ -270,6 +270,26 @@ class ListController extends Controller {
         usort($dirs, static fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
         usort($files, static fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
 
+        /*
+         * Angezeigte Namen nach den Namensmustern der Freigabe (ab 1.10.0):
+         * Die Web-Oberflaeche rechnet sie selbst aus (js/name-rules.js),
+         * die Handy-App nimmt sie von hier. Nur mit Mustern vorhanden.
+         */
+        $rules = is_array($scope['share'] ?? null) ? ($scope['share']['settings']['nameRules'] ?? []) : [];
+        if (is_array($rules) && $rules !== []) {
+            $shownDirs = $dirs !== [] ? NameRules::applyAll($rules, array_column($dirs, 'name'), 'dir', $relative) : [];
+            $shownFiles = $files !== [] ? NameRules::applyAll($rules, array_column($files, 'name'), 'file', $relative,
+                array_column($files, 'file')) : [];
+            foreach ($dirs as &$d) {
+                $d['shown'] = $shownDirs[$d['name']] ?? null;
+            }
+            unset($d);
+            foreach ($files as &$f) {
+                $f['shown'] = $shownFiles[$f['name']] ?? null;
+            }
+            unset($f);
+        }
+
         $parent = null;
         if ($relative !== '') {
             $pos = strrpos($relative, '/');

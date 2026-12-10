@@ -22,6 +22,9 @@ return [
         ['name' => 'manual#admin', 'url' => '/anleitung/admin', 'verb' => 'GET'],
         ['name' => 'manual#adminPdf', 'url' => '/anleitung/admin/pdf', 'verb' => 'GET'],
 
+        // Grundwerte fuer die Handy-App (ab 1.10.0)
+        ['name' => 'app#config', 'url' => '/api/app/config', 'verb' => 'GET'],
+
         // Aufnahmen: Ordnerliste und Ausgabe der Audiodateien.
         // Beide sind oeffentlich erreichbar, pruefen den Zugang aber selbst
         // (angemeldeter Nutzer ODER freigeschaltete oeffentliche Sitzung).

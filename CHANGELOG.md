@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.10.0 – 2026-12-10
+
+### Added
+- Interface for the upcoming mobile app (Android and iOS): `api/app/config`
+  returns title, colours, allowed features and permissions as JSON, for an
+  account (app password via Nextcloud's login flow) or a share link
+- Folder lists of links with display patterns now carry the displayed name
+  (`shown`), so the mobile app shows the same names as the web interface
+
 ## 1.9.0 – 2026-12-02
 
 ### Added

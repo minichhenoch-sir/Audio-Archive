@@ -2635,3 +2635,31 @@ Klassisch und Standard): Ziehen auf 1000 px, Anzeige, gespeichert und nach
 Neuladen erhalten, bis an den Rand = volle Breite, Doppelklick = 640 px,
 Schieberegler und „Standard“, Leiste jeweils bündig unter der Liste, keine
 Skriptfehler; Handy 390 px: keine Griffe, Liste bildschirmbreit.
+
+## 1.10.0: Schnittstelle für die Handy-App
+
+Wunsch von Henoch (10.12.2026): eine eigene App für Android und iOS (Flutter,
+eigenes Repository `audioarchive-app`). Sie nutzt die vorhandenen Endpunkte;
+neu ist nur, was die Web-Oberfläche bisher als `data-`-Attribute ins
+Dokument bekam.
+
+- **`GET api/app/config`** (`AppController`): Titel, Farben, Funktionen und
+  Rechte als JSON. Ohne `s` für den angemeldeten Nutzer, mit `s=<token>` für
+  einen Link (dann zusätzlich `share`: offen/Passwort/persönliche Konten,
+  Statistik aus, Namensmuster, schon angemeldet). Unbekannter Link: 404 mit
+  Brute-Force-Drosselung wie die Link-Seite. Die Werte kommen aus
+  `PlayerPage::params()` – `build()` ist dafür in `params()` und `respond()`
+  geteilt, die Seite selbst ist unverändert.
+- **Ordnerliste mit `shown`:** Bei Links bzw. Freigaben mit Namensmustern
+  trägt jeder Eintrag den angezeigten Namen (`NameRules::applyAll`, wie
+  schon die Suche). Die Web-Oberfläche rechnet weiter selbst.
+- **Anmeldung der App:** Konto über Nextclouds Login-Flow v2 (App-Passwort,
+  Basic-Auth). Der Kopf `OCS-APIRequest: true` lässt Nextcloud die
+  CSRF-Prüfung auch bei POST überspringen – dafür war keine Änderung nötig.
+  Links wie im Browser über `api/public/login` und die Sitzungs-Cookies.
+
+Geprüft in der Test-Nextcloud 34.0.3: Einstellungen als Konto und über einen
+Link mit Passwort, Namensmuster in der Liste, Login-Flow-Start; dazu die
+Tests der App (`test/api_test.dart`: Ordner, Suche, Favoriten, nächster
+Ordner, Kommentare, Wiedergabe mit Range, Freigabe anlegen/ändern/löschen,
+Link-Anmeldung und Neuanmeldung nach Sitzungsende).
