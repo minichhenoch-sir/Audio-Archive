@@ -2663,3 +2663,21 @@ Link mit Passwort, Namensmuster in der Liste, Login-Flow-Start; dazu die
 Tests der App (`test/api_test.dart`: Ordner, Suche, Favoriten, nächster
 Ordner, Kommentare, Wiedergabe mit Range, Freigabe anlegen/ändern/löschen,
 Link-Anmeldung und Neuanmeldung nach Sitzungsende).
+
+## 1.11.0: Gestaltung für die Handy-App
+
+Rückmeldung von Henoch zur Handy-App 0.1.0 (11.12.2026): Sie soll aussehen
+und sich einstellen lassen wie die Web-Oberfläche.
+
+- **`api/app/config`** liefert zusätzlich `look`: `design`, `flat`, `style`
+  (vollständige Werte bei „Vom Administrator“/„Benutzerdefiniert“),
+  `themeAccent/Bar/Base`, `ncPrimary`, `iconColor`, `backgroundUrl`,
+  `coverIcon`, `coverUrl`; dazu `userSettings` und `adminStyleOffered`.
+  Die App rechnet daraus mit derselben Formel wie `js/style-tokens.js`
+  (geprüft: gleiche Farbwerte für drei Gestaltungen).
+- Die persönliche Darstellung speichert die App über die vorhandenen
+  Endpunkte `api/user/settings` und `api/user/background` – sie gilt damit
+  in App und Browser gleich.
+
+Geprüft in der Test-Nextcloud 34.0.3: Werte als Konto und über einen Link,
+Wechsel auf „Klassisch“ aus der App, danach im Browser dieselbe Gestaltung.

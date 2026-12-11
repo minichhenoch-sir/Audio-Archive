@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.11.0 – 2026-12-11
+
+### Added
+- `api/app/config` also returns the appearance (design, colours, style
+  values, background image, cover icon), so the mobile app looks exactly like
+  the web interface and can change the personal appearance in the same way
+
 ## 1.10.0 – 2026-12-10
 
 ### Added

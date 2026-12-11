@@ -108,6 +108,23 @@ class AppController extends Controller {
                 'notice' => $p['homeNotice'],
             ],
             'manualUrl' => $p['manualUrl'],
+            // Gestaltung wie im Web (ab 1.11.0): die App rechnet daraus
+            // dieselben Farben wie js/style-tokens.js
+            'look' => [
+                'design' => $p['design'],
+                'flat' => $flag($p['flat']),
+                'style' => $json($p['styleJson'], null),
+                'themeAccent' => $p['themeAccent'],
+                'themeBar' => $p['themeBar'],
+                'themeBase' => $p['themeBase'],
+                'ncPrimary' => $p['ncPrimary'],
+                'iconColor' => $p['iconColor'],
+                'backgroundUrl' => (string)($p['backgroundUrl'] ?? ''),
+                'coverIcon' => (string)($p['coverIcon'] ?? ''),
+                'coverUrl' => (string)($p['coverUrl'] ?? ''),
+            ],
+            'userSettings' => $flag($p['userSettings']),
+            'adminStyleOffered' => $flag($p['adminStyleOffered']),
             'share' => null,
         ];
 
