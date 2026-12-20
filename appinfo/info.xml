@@ -11,7 +11,7 @@
 
 * **Browse the real folder structure**, however deeply nested, with search, sorting (name, newest, shuffle) and favourites
 * **Plays in the background** with lock-screen and headset controls, remembers where you stopped, continues with the next folder
-* **Many formats:** MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF – optionally converted to MP3 on the fly (needs ffmpeg on the server)
+* **Many formats:** MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF, WMA – optionally converted to MP3 on the fly (needs ffmpeg on the server)
 * **Installable as an app** (PWA) on phones and desktops, with **offline** listening of saved folders
 * **Share without an account:** links that users create in the app for any folder (password, expiry date, own design, offline/download allowed or not, display patterns for file and folder names)
 * **Comments and ratings** per recording, overview and Excel export for admins
@@ -27,7 +27,7 @@ Optional: ffmpeg in the Nextcloud container for MP3 conversion; a working backgr
 
 * **Echte Ordnerstruktur**, beliebig tief, mit Suche, Sortierung (Name, Neueste, Zufällig) und Favoriten
 * **Spielt im Hintergrund** mit Steuerung auf dem Sperrbildschirm, merkt sich die Stelle, macht mit dem nächsten Ordner weiter
-* **Viele Formate:** MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF – auf Wunsch unterwegs in MP3 umgewandelt (ffmpeg auf dem Server nötig)
+* **Viele Formate:** MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF, WMA – auf Wunsch unterwegs in MP3 umgewandelt (ffmpeg auf dem Server nötig)
 * **Als App installierbar** (PWA) auf Telefon und Rechner, gespeicherte Ordner auch **offline**
 * **Teilen ohne Konto:** Links, die Nutzer in der App für beliebige Ordner anlegen (Passwort, Ablaufdatum, eigene Gestaltung, Offline/Herunterladen erlaubt oder nicht, Namensmuster für Datei- und Ordnernamen)
 * **Kommentare und Bewertungen** je Aufnahme, Übersicht und Excel-Export für Administratoren
@@ -36,7 +36,7 @@ Optional: ffmpeg in the Nextcloud container for MP3 conversion; a working backgr
 
 Die Oberfläche ist derzeit nur auf **Deutsch**; Englisch ist geplant.
     ]]></description>
-    <version>1.11.0</version>
+    <version>1.12.0</version>
     <!-- "agpl": SPDX identifiers are only accepted by the App Store for min-version >= 31 -->
     <licence>agpl</licence>
     <author homepage="https://github.com/minichhenoch-sir">Henoch Minich</author>
@@ -50,10 +50,10 @@ Die Oberfläche ist derzeit nur auf **Deutsch**; Englisch ist geplant.
     <!-- Bild-Adressen mit dem Tag der Version: Der Store speichert Bilder
          unbegrenzt zwischen, gleiche Adresse = altes Bild. docs/screenshots.py
          setzt den Tag selbst, release.sh prueft ihn (ab 1.5.1). -->
-    <screenshot small-thumbnail="https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.11.0/screenshots/1-library-small.png">https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.11.0/screenshots/1-library.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.11.0/screenshots/2-player-phone.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.11.0/screenshots/3-share.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.11.0/screenshots/4-admin.png</screenshot>
+    <screenshot small-thumbnail="https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.12.0/screenshots/1-library-small.png">https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.12.0/screenshots/1-library.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.12.0/screenshots/2-player-phone.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.12.0/screenshots/3-share.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/minichhenoch-sir/Audio-Archive/v1.12.0/screenshots/4-admin.png</screenshot>
 
     <dependencies>
         <php min-version="8.1"/>

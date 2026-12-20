@@ -45,7 +45,7 @@ $ncRange = ($_['ncMin'] !== '' && $_['ncMax'] !== '') ? $_['ncMin'] . ' bis ' . 
   <ul>
     <li>Echte Ordnerstruktur, beliebig tief, mit Suche, Sortierung und Favoriten</li>
     <li>Wiedergabe im Hintergrund mit Steuerung auf dem Sperrbildschirm; merkt sich die Stelle</li>
-    <li>MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF – optional Umwandlung in MP3</li>
+    <li>MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF, WMA – optional Umwandlung in MP3</li>
     <li>Als App (PWA) installierbar, gespeicherte Ordner auch offline hörbar</li>
     <li>Links für Hörer ohne Konto und Freigaben an Personen – angelegt direkt in der App</li>
     <li>Kommentare und Bewertungen je Aufnahme mit Übersicht und Excel-Export</li>
@@ -215,7 +215,7 @@ foreach ($_['settingsRef'] as $n => $sec) {
   und Cover aller Aufnahmen in den Freigaben an alle angemeldeten Nutzer vorab ein. Dadurch öffnen sich auch große Ordner
   schnell. Voraussetzung: Nextclouds Hintergrundaufgaben laufen – am besten im Modus „Cron“.</p>
   <h3>MP3-Umwandlung mit ffmpeg</h3>
-  <p>Manche Formate kann nicht jedes Gerät abspielen – AIFF zum Beispiel nur Safari. Ist „Nicht abspielbare Formate beim
+  <p>Manche Formate kann nicht jedes Gerät abspielen – AIFF zum Beispiel nur Safari, WMA gar kein Browser. Ist „Nicht abspielbare Formate beim
   Abspielen in MP3 umwandeln“ eingeschaltet, wandelt der Server solche Aufnahmen beim ersten Abspielen um.</p>
   <ul>
     <li>ffmpeg wird über Nextclouds Einstellung <code>preview_ffmpeg_path</code> gesucht, sonst in <code>/usr/bin</code>,
@@ -254,7 +254,7 @@ occ app:remove audioarchive</pre>
 <section id="fragen" class="m-section">
   <h2><span class="m-num">10</span>Häufige Fragen</h2>
   <dl class="m-faq">
-    <dt>Ein Titel lässt sich auf einem Gerät nicht abspielen (z.&nbsp;B. AIFF auf Android).</dt>
+    <dt>Ein Titel lässt sich auf einem Gerät nicht abspielen (z.&nbsp;B. AIFF auf Android oder WMA überall).</dt>
     <dd>ffmpeg installieren und unter <em>Funktionen</em> die MP3-Umwandlung einschalten (Abschnitt 7).</dd>
     <dt>Große Ordner öffnen langsam, Titel und Längen erscheinen verzögert.</dt>
     <dd>Prüfen, ob Nextclouds Hintergrundaufgaben laufen (empfohlen: Cron).</dd>

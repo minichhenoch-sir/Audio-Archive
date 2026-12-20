@@ -280,6 +280,9 @@ const Player = (() => {
     aiff: ['audio/aiff', 'audio/x-aiff'],
     aifc: ['audio/aiff', 'audio/x-aiff'],
     caf: ['audio/x-caf'],
+    // ab 1.12.0: kein verbreiteter Browser spielt WMA selbst - dann
+    // wandelt der Server in MP3 um (wenn eingeschaltet)
+    wma: ['audio/x-ms-wma'],
   };
   /** Formate, die praktisch nur Apple-Geraete (Safari) abspielen. */
   const APPLE_ONLY = ['aif', 'aiff', 'aifc', 'caf'];

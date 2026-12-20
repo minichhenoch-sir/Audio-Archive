@@ -15,7 +15,7 @@ including listeners without a Nextcloud account.
   (name, newest, shuffle), favourites
 - Background playback with lock-screen and headset controls, resume where you
   stopped, continue with the next folder
-- MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF; optional on-the-fly
+- MP3, M4A/AAC, Ogg Vorbis, Opus, FLAC, WAV, WebM, AIFF, WMA; optional on-the-fly
   conversion to MP3 for devices that cannot play a format (needs `ffmpeg`)
 - Installable as an app (PWA) on phones and desktops; save folders for
   offline listening

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.12.0 – 2026-12-20
+
+### Added
+- WMA files (`.wma`) are listed like all other recordings. No browser plays
+  WMA itself, so they are played through the existing on-the-fly conversion
+  to MP3 (needs `ffmpeg` and the switch in the admin settings); without it
+  they are shown as not playable
+- Length, quality, tags (title, artist, album, year, genre, track, composer,
+  comment) and the embedded cover are read from the WMA (ASF) header,
+  without extra programs on the server
+
 ## 1.11.0 – 2026-12-11
 
 ### Added

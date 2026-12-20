@@ -294,7 +294,7 @@ $help = static function (string $anchor) use ($_): void {
     </p>
     <p class="settings-hint">
         Manche Formate kann nicht jedes Gerät abspielen – AIFF zum Beispiel nur
-        Safari (iPhone, iPad, Mac). Ist dieser Schalter an, wandelt der Server
+        Safari (iPhone, iPad, Mac), WMA gar kein Browser. Ist dieser Schalter an, wandelt der Server
         solche Aufnahmen beim ersten Abspielen in MP3 um. Die Originaldatei
         bleibt unverändert; die umgewandelte Fassung wird zwischengespeichert
         (höchstens 2 GB, älteste werden entfernt). Beim ersten Abspielen dauert

@@ -44,6 +44,9 @@ class AudioFolder {
         'aiff' => 'audio/aiff',
         'aifc' => 'audio/aiff',
         'caf' => 'audio/x-caf',
+        // ab 1.12.0: spielt kein Browser selbst - laeuft ueber die
+        // Umwandlung in MP3 (ffmpeg), sonst Hinweis "nicht abspielbar"
+        'wma' => 'audio/x-ms-wma',
     ];
 
     /** Quellen: der gemeinsame Ordner des Administrators, die eigenen Dateien. */

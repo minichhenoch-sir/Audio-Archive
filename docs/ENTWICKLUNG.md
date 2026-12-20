@@ -1190,6 +1190,7 @@ Server:
 | wav | WAV | überall |
 | webm, weba | WebM | ältere Safari-Versionen nicht |
 | aif, aiff, aifc, caf | AIFF, Core Audio | nur Safari (iPhone, iPad, Mac) |
+| wma (ab 1.12.0) | Windows Media Audio | kein Browser – nur über die MP3-Umwandlung |
 
 Ob ein Gerät ein Format kann, entscheidet dessen Browser; die App fragt ihn
 (siehe unten) und rät nicht.
@@ -2681,3 +2682,24 @@ und sich einstellen lassen wie die Web-Oberfläche.
 
 Geprüft in der Test-Nextcloud 34.0.3: Werte als Konto und über einen Link,
 Wechsel auf „Klassisch“ aus der App, danach im Browser dieselbe Gestaltung.
+
+## 1.12.0: WMA
+
+Wunsch von Henoch (20.12.2026): WMA-Dateien wurden weder angezeigt noch
+abgespielt.
+
+- **`wma` in den Formatlisten** (`AudioFolder::AUDIO_TYPES`,
+  `FORMAT_TYPES` in `js/player.js`). Kein verbreiteter Browser spielt WMA
+  selbst (`canPlayType('audio/x-ms-wma')` ist leer); die Titel laufen über
+  die vorhandene MP3-Umwandlung (ab 0.27.0). Ohne Umwandlung stehen sie
+  blass mit dem Hinweis „nicht abspielbar“ in der Liste – wie AIFF außerhalb
+  von Safari.
+- **ASF-Kopf lesen** (`AudioProbe::probeAsf`, erkannt am Inhalt, nicht an
+  der Endung): Dauer aus File Properties (Spielzeit minus Vorlauf), Kanäle,
+  Abtastrate, Bitrate und Codec (WMA, Pro, Lossless, Voice) aus dem
+  Audiostrom, Titel/Künstler/Kommentar aus der Content Description, die
+  WM/…-Felder (Album, Albumkünstler, Jahr, Genre, Titelnummer, Komponist)
+  und WM/Picture als Cover. Ohne diese Erkennung wäre die Datei im
+  MP3-Weg des MetadataReader gelandet.
+- **Handy-App:** `Player.supportedHere` kennt `wma` auf Android und iOS als
+  nicht abspielbar – sie nimmt dann die MP3-Fassung des Servers.

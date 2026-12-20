@@ -182,7 +182,7 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   Hält eine Navigationsansage oder ein Anruf die Wiedergabe an, geht es danach von selbst weiter, wo dein Gerät
   das Ende der Unterbrechung meldet (Safari auf iPhone/iPad mit aktuellem iOS).
   Am Ende eines Ordners geht es – je nach Wiederholen-Einstellung – mit dem nächsten Ordner weiter.</p>
-  <p>Kann dein Gerät ein Format nicht abspielen (z.&nbsp;B. AIFF außerhalb von Safari), steht die
+  <p>Kann dein Gerät ein Format nicht abspielen (z.&nbsp;B. AIFF außerhalb von Safari; WMA spielt gar kein Browser selbst), steht die
   Aufnahme blass in der Liste. Ist die Umwandlung eingeschaltet <?php echo $opt('umwandeln'); ?>, wird sie
   beim Abspielen für dein Gerät in MP3 umgewandelt – das dauert beim ersten Mal etwas.</p>
 </section>
@@ -431,7 +431,7 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
     Systemeinstellungen die Akku-Optimierung für den Browser bzw. die installierte App ausschalten.</dd>
     <dt>Eine Aufnahme ist blass und lässt sich nicht abspielen.</dt>
     <dd>Dein Gerät kennt das Format nicht. Ein anderer Browser hilft oft (Safari spielt z.&nbsp;B. AIFF);
-    sonst den Administrator bitten, die Umwandlung in MP3 einzuschalten.</dd>
+    sonst den Administrator bitten, die Umwandlung in MP3 einzuschalten. WMA-Dateien lassen sich nur so abspielen.</dd>
     <dt>Ich habe mein Passwort vergessen.</dt>
     <dd>Bei persönlichen Konten: auf der Anmeldeseite „Passwort vergessen?“ (siehe Abschnitt 2). Bei einem gemeinsamen
     Passwort bitte bei der Person nachfragen, von der du den Link hast.</dd>

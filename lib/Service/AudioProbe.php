@@ -19,6 +19,8 @@ namespace OCA\AudioArchive\Service;
  *   - MP4/M4A       AAC, ALAC, Opus ...; Tags aus moov/udta/meta/ilst
  *   - WAV (RIFF)    fmt/data, Tags aus LIST/INFO und einem ID3-Block
  *   - AIFF/AIFC     COMM, NAME/AUTH/ANNO und ein ID3-Block
+ *   - WMA (ASF)     Dateieigenschaften, Audiostrom, Inhaltsbeschreibung,
+ *                   erweiterte Tags (WM/...) und WM/Picture (ab 1.12.0)
  *   - WebM, AAC-Rohstrom, CAF: nur erkannt (Formatname); die Dauer
  *     liefert dann der Browser beim Abspielen.
  *
@@ -110,6 +112,38 @@ class AudioProbe {
         0x55 => 'MP3',
     ];
 
+    /** Kennungen der ASF-Objekte (WMA), so wie sie in der Datei stehen. */
+    private const ASF_HEADER = "\x30\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C";
+    private const ASF_FILE_PROPERTIES = "\xA1\xDC\xAB\x8C\x47\xA9\xCF\x11\x8E\xE4\x00\xC0\x0C\x20\x53\x65";
+    private const ASF_STREAM_PROPERTIES = "\x91\x07\xDC\xB7\xB7\xA9\xCF\x11\x8E\xE6\x00\xC0\x0C\x20\x53\x65";
+    private const ASF_AUDIO_MEDIA = "\x40\x9E\x69\xF8\x4D\x5B\xCF\x11\xA8\xFD\x00\x80\x5F\x5C\x44\x2B";
+    private const ASF_CONTENT_DESCRIPTION = "\x33\x26\xB2\x75\x8E\x66\xCF\x11\xA6\xD9\x00\xAA\x00\x62\xCE\x6C";
+    private const ASF_EXTENDED_CONTENT = "\x40\xA4\xD0\xD2\x07\xE3\xD2\x11\x97\xF0\x00\xA0\xC9\x5E\xA8\x50";
+
+    /** WMA-Formatkennungen (wFormatTag) -> Anzeigename. */
+    private const ASF_CODECS = [
+        0x0A => 'WMA Voice',
+        0x160 => 'WMA 1',
+        0x161 => 'WMA',
+        0x162 => 'WMA Pro',
+        0x163 => 'WMA Lossless',
+        0x55 => 'MP3',
+        0x01 => 'PCM',
+    ];
+
+    /** Erweiterte ASF-Tags -> eigene Schluessel. */
+    private const ASF_FIELDS = [
+        'WM/ALBUMTITLE' => 'album',
+        'WM/ALBUMARTIST' => 'albumArtist',
+        'WM/YEAR' => 'year',
+        'WM/GENRE' => 'genre',
+        'WM/TRACKNUMBER' => 'track',
+        'WM/TRACK' => 'track',
+        'WM/PARTOFSET' => 'disc',
+        'WM/COMPOSER' => 'composer',
+        'WM/TEXT' => 'comment',
+    ];
+
     /**
      * @param resource $fh
      * @return array<string, mixed>
@@ -163,6 +197,9 @@ class AudioProbe {
             }
             if (substr($head, 0, 4) === 'FORM' && (substr($head, 8, 4) === 'AIFF' || substr($head, 8, 4) === 'AIFC')) {
                 return $this->probeAiff($fh, $size, substr($head, 8, 4) === 'AIFC');
+            }
+            if ($size >= 30 && $this->readAt($fh, 0, 16) === self::ASF_HEADER) {
+                return $this->probeAsf($fh, $size);
             }
             if (substr($head, 0, 4) === "\x1A\x45\xDF\xA3") {
                 return ['container' => 'webm', 'format' => 'WebM/Matroska'] + $result;
@@ -798,6 +835,178 @@ class AudioProbe {
             $this->finishBitrate($out, $size);
         }
         return $out;
+    }
+
+    // ------------------------------------------------------------------
+    // WMA (ASF), ab 1.12.0
+    // ------------------------------------------------------------------
+
+    /**
+     * ASF-Kopf: Nur das erste Objekt der Datei (Header Object) wird
+     * gelesen, die Tondaten nicht. Browser spielen WMA nicht selbst ab -
+     * das erledigt die Umwandlung in MP3 (Transcoder).
+     *
+     * @param resource $fh
+     * @return array<string, mixed>
+     */
+    private function probeAsf($fh, int $size): array {
+        $out = ['container' => 'asf', 'format' => 'WMA'] + self::empty();
+        $h = $this->readAt($fh, 16, 14);
+        if (strlen($h) !== 14) {
+            return $out;
+        }
+        $headerSize = $this->le64(substr($h, 0, 8));
+        $count = unpack('V', substr($h, 8, 4))[1];
+        $end = (int)min($size, $headerSize > 0 ? $headerSize : $size, 30 + self::MAX_TAG_BYTES);
+        $pos = 30;
+        $preroll = 0.0;
+        $playDuration = null;
+
+        for ($i = 0; $i < min($count, self::MAX_ITEMS) && $pos + 24 <= $end; $i++) {
+            $oh = $this->readAt($fh, $pos, 24);
+            if (strlen($oh) !== 24) {
+                break;
+            }
+            $guid = substr($oh, 0, 16);
+            $len = $this->le64(substr($oh, 16, 8));
+            if ($len < 24 || $pos + $len > $end) {
+                break;
+            }
+
+            if ($guid === self::ASF_FILE_PROPERTIES && $len >= 104) {
+                $d = $this->readAt($fh, $pos, 104);
+                $playDuration = $this->le64(substr($d, 64, 8)) / 10000000;
+                $preroll = $this->le64(substr($d, 80, 8)) / 1000;
+                $maxBitrate = unpack('V', substr($d, 100, 4))[1];
+                if ($maxBitrate > 0) {
+                    $out['bitrate'] = (int)round($maxBitrate / 1000);
+                }
+            } elseif ($guid === self::ASF_STREAM_PROPERTIES && $len >= 78 + 8) {
+                $d = $this->readAt($fh, $pos, (int)min($len, 256));
+                if (substr($d, 24, 16) === self::ASF_AUDIO_MEDIA && strlen($d) >= 78 + 12) {
+                    $wf = substr($d, 78, 12);
+                    $tag = unpack('v', substr($wf, 0, 2))[1];
+                    $out['channels'] = unpack('v', substr($wf, 2, 2))[1] ?: null;
+                    $out['sampleRate'] = unpack('V', substr($wf, 4, 4))[1] ?: null;
+                    $avg = unpack('V', substr($wf, 8, 4))[1];
+                    if ($avg > 0) {
+                        $out['bitrate'] = (int)round($avg * 8 / 1000);
+                    }
+                    if (isset(self::ASF_CODECS[$tag]) && self::ASF_CODECS[$tag] !== 'WMA') {
+                        $out['format'] = 'WMA · ' . self::ASF_CODECS[$tag];
+                    }
+                }
+            } elseif ($guid === self::ASF_CONTENT_DESCRIPTION && $len >= 34) {
+                $this->readAsfContent($this->readAt($fh, $pos + 24, (int)$len - 24), $out);
+            } elseif ($guid === self::ASF_EXTENDED_CONTENT && $len >= 26) {
+                $this->readAsfExtended($this->readAt($fh, $pos + 24, (int)$len - 24), $pos + 24, $out);
+            }
+
+            $pos += (int)$len;
+        }
+
+        if ($playDuration !== null) {
+            $duration = $playDuration - $preroll;
+            $out['duration'] = $duration > 0 ? $duration : $playDuration;
+        }
+        $this->finishBitrate($out, $size);
+        return $out;
+    }
+
+    /** Content Description: Titel, Autor, Copyright, Beschreibung (UTF-16LE). */
+    private function readAsfContent(string $d, array &$out): void {
+        if (strlen($d) < 10) {
+            return;
+        }
+        $lens = array_values(unpack('v5', substr($d, 0, 10)));
+        $fields = ['title', 'artist', null, 'comment', null];
+        $p = 10;
+        foreach ($lens as $k => $l) {
+            if ($fields[$k] !== null && $l > 0) {
+                $this->setTag($out, $fields[$k], $this->fromUtf16(substr($d, $p, $l), true));
+            }
+            $p += $l;
+        }
+    }
+
+    /** Extended Content Description: WM/...-Felder und WM/Picture. */
+    private function readAsfExtended(string $d, int $fileOffset, array &$out): void {
+        if (strlen($d) < 2) {
+            return;
+        }
+        $count = unpack('v', substr($d, 0, 2))[1];
+        $p = 2;
+        $n = strlen($d);
+        for ($i = 0; $i < min($count, self::MAX_ITEMS) && $p + 2 <= $n; $i++) {
+            $nameLen = unpack('v', substr($d, $p, 2))[1];
+            $name = strtoupper(trim(str_replace("\0", '', $this->fromUtf16(substr($d, $p + 2, $nameLen), true))));
+            $p += 2 + $nameLen;
+            if ($p + 4 > $n) {
+                break;
+            }
+            $type = unpack('v', substr($d, $p, 2))[1];
+            $valueLen = unpack('v', substr($d, $p + 2, 2))[1];
+            $valueAt = $p + 4;
+            $value = substr($d, $valueAt, $valueLen);
+            $p = $valueAt + $valueLen;
+
+            if ($name === 'WM/PICTURE' && $type === 1) {
+                $this->readAsfPicture($value, $fileOffset + $valueAt, $out);
+                continue;
+            }
+            if (!isset(self::ASF_FIELDS[$name])) {
+                continue;
+            }
+            $text = match ($type) {
+                0 => $this->fromUtf16($value, true),
+                3 => strlen($value) >= 4 ? (string)unpack('V', $value)[1] : '',
+                4 => strlen($value) >= 8 ? (string)$this->le64($value) : '',
+                5 => strlen($value) >= 2 ? (string)unpack('v', $value)[1] : '',
+                default => '',
+            };
+            // WM/Track zaehlt ab 0, WM/TrackNumber ab 1
+            if ($name === 'WM/TRACK' && ctype_digit($text)) {
+                $text = (string)((int)$text + 1);
+            }
+            $this->setTag($out, self::ASF_FIELDS[$name], $text);
+        }
+    }
+
+    /** WM/Picture: Bildtyp, Laenge, MIME, Beschreibung, Bilddaten. */
+    private function readAsfPicture(string $v, int $fileOffset, array &$out): void {
+        if (strlen($v) < 9) {
+            return;
+        }
+        $pictureType = ord($v[0]);
+        $dataLen = unpack('V', substr($v, 1, 4))[1];
+        $p = 5;
+        $strings = [];
+        for ($k = 0; $k < 2; $k++) {
+            $s = '';
+            while ($p + 1 < strlen($v)) {
+                $pair = substr($v, $p, 2);
+                $p += 2;
+                if ($pair === "\0\0") {
+                    break;
+                }
+                $s .= $pair;
+            }
+            $strings[] = $this->fromUtf16($s, true);
+        }
+        if ($dataLen <= 0 || $p + $dataLen > strlen($v)) {
+            return;
+        }
+        $mime = $this->sniffImage(substr($v, $p, 8)) ?? $this->imageMime($strings[0]);
+        $this->offerCover($out, ['offset' => $fileOffset + $p, 'length' => $dataLen, 'mime' => $mime], $pictureType === 3);
+    }
+
+    /** 64-Bit-Zahl, little endian (auf 64-Bit-PHP verlustfrei bis 2^63). */
+    private function le64(string $b): int {
+        if (strlen($b) < 8) {
+            return 0;
+        }
+        $parts = unpack('Vlo/Vhi', $b);
+        return ($parts['hi'] << 32) | $parts['lo'];
     }
 
     /** IEEE-754-Zahl mit 80 Bit (Abtastrate im AIFF-Kopf). */
