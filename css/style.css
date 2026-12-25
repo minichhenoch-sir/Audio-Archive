@@ -1513,14 +1513,18 @@ body.has-bg-image #audioarchive .explorer-row.active {
 /* ===================== MOBILE-ANPASSUNGEN ===================== */
 
 /*
- * Auf schmalen Bildschirmen wird der Untertitel (zweite Zeile unter
- * "Aufnahmen des Vereins") nicht mehr einzeilig abgeschnitten, sondern darf
- * umbrechen und mehrzeilig unter dem Titel stehen. Sonst geht bei
- * laengeren Saetzen (z.B. einem Zitat) der halbe Text verloren.
+ * Auf schmalen Bildschirmen bleibt der Zusatzzeile neben den Knoepfen nur
+ * eine schmale Spalte. Dort steht sie deshalb als eigene Zeile ueber die
+ * volle Breite (#topbar-line, ab 1.13.0) statt unter dem Titel: am Anfang
+ * der Liste oder - je Freigabe einstellbar - fest in der Kopfzeile. Siehe
+ * renderSubtitleLine() in app.js.
  */
+#audioarchive .topbar-line { display: none; }
+
 @media (max-width: 640px) {
   #audioarchive .topbar {
     align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   #audioarchive .topbar h1 {
@@ -1530,15 +1534,35 @@ body.has-bg-image #audioarchive .explorer-row.active {
     line-height: 1.25;
   }
 
-  #audioarchive .topbar-subtitle {
-    white-space: normal;
-    overflow: visible;
-    line-height: 1.35;
-  }
+  #audioarchive .topbar-subtitle { display: none; }
 
   #audioarchive .topbar-titles {
+    flex: 1 1 0;
     padding: 10px 14px;
   }
+
+  #audioarchive .topbar-line:not([hidden]) {
+    display: block;
+    margin: 4px 10px 0;
+    padding: 8px 14px;
+    border: 1px solid var(--glass-dark-border);
+    border-radius: calc(18px * var(--aa-rf, 1));
+    background: var(--glass-dark-bg);
+    font-size: calc(0.82 * var(--aa-rem));
+    line-height: 1.4;
+    color: var(--color-cream-soft);
+    overflow-wrap: anywhere;
+  }
+
+  #audioarchive .topbar > .topbar-line:not([hidden]) {
+    flex: 1 0 100%;
+    margin: 0;
+    /* Bleibt stehen, die Liste laeuft darunter durch: sonst unlesbar */
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  #audioarchive .topbar-line-ref { white-space: nowrap; }
 }
 
 @media (min-width: 700px) {
@@ -2656,6 +2680,32 @@ html.aa-standalone:has(.aa-design-nextcloud) {
 }
 #audioarchive.aa-design-nextcloud .icon-btn:hover { background: var(--aa-nc-hover); }
 #audioarchive.aa-design-nextcloud .icon-btn:active { background: var(--aa-nc-dark); }
+
+/* Zusatzzeile unter der Kopfzeile (ab 1.13.0): eine gemeinsame Flaeche, die
+   Trennlinie wandert unter die Zeile, solange sie zu sehen ist */
+@media (max-width: 640px) {
+  /* Knoepfe ohne eigene Flaeche duerfen enger stehen - mehr Platz fuer den Titel */
+  #audioarchive.aa-design-nextcloud .topbar { column-gap: 4px; }
+
+  #audioarchive.aa-design-nextcloud .topbar-line:not([hidden]) {
+    margin: 0;
+    padding: 0 16px 12px;
+    border: none;
+    border-radius: 0;
+    background: var(--aa-nc-bg);
+    border-bottom: 1px solid var(--aa-nc-border);
+  }
+  #audioarchive.aa-design-nextcloud .topbar > .topbar-line:not([hidden]) {
+    padding: 0 6px;
+    background: transparent;
+    border-bottom: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  #audioarchive.aa-design-nextcloud .aa-line-scrolls:not(.aa-line-away) .topbar {
+    border-bottom-color: transparent;
+  }
+}
 
 /* "App installieren" als hervorgehobener Knopf, wie Nextclouds
    Hauptaktionen */

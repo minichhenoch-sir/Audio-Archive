@@ -31,6 +31,7 @@
   const logoutBtn = document.getElementById('logout-btn');
   const topbarTitle = document.getElementById('topbar-title');
   const topbarSubtitle = document.getElementById('topbar-subtitle');
+  const topbarLine = document.getElementById('topbar-line');
   const libraryStatus = document.getElementById('library-status');
   const breadcrumbEl = document.getElementById('breadcrumb');
   const listContainer = document.getElementById('list-container');
@@ -629,12 +630,44 @@
   }
 
   /** Titel und Zusatzzeile in der Kopfzeile setzen. */
-  function renderTitles(title, subtitle) {
+  function renderTitles(title, subtitle, fixed) {
     document.title = title;
     topbarTitle.textContent = title;
     topbarSubtitle.textContent = subtitle;
     topbarSubtitle.hidden = subtitle === '';
+    renderSubtitleLine(subtitle, fixed === true);
   }
+
+  /*
+   * Schmale Bildschirme (ab 1.13.0): Neben den Knoepfen bliebe der Zusatzzeile
+   * nur eine schmale Spalte. Sie steht dort deshalb als eigene Zeile ueber die
+   * volle Breite - am Anfang der Liste (scrollt weg) oder, wenn die Freigabe
+   * es so einstellt, in der Kopfzeile (bleibt stehen). Welche der beiden
+   * Fassungen sichtbar ist, entscheidet style.css.
+   */
+  function renderSubtitleLine(subtitle, fixed) {
+    // Stellenangabe am Ende, z. B. "(Jakobus 1,22)", nicht umbrechen
+    const ref = /^(.*\S)\s+(\([^()]{1,30}\))$/s.exec(subtitle.trim());
+    topbarLine.textContent = ref ? ref[1] + ' ' : subtitle;
+    if (ref) {
+      const keep = document.createElement('span');
+      keep.className = 'topbar-line-ref';
+      keep.textContent = ref[2];
+      topbarLine.appendChild(keep);
+    }
+    topbarLine.hidden = subtitle === '';
+    const parent = mainScreen.querySelector(fixed ? '.topbar' : '.library-scroll');
+    if (fixed && topbarLine.parentElement !== parent) parent.appendChild(topbarLine);
+    if (!fixed && topbarLine.parentElement !== parent) parent.prepend(topbarLine);
+    mainScreen.classList.toggle('aa-line-scrolls', subtitle !== '' && !fixed);
+  }
+
+  // Trennlinie der Kopfzeile erst zeigen, wenn die Zusatzzeile weggescrollt
+  // ist. Je nach Ordnerbaum scrollt #main-screen oder .library-scroll.
+  mainScreen.addEventListener('scroll', (e) => {
+    if (e.target !== mainScreen && !e.target.classList.contains('library-scroll')) return;
+    mainScreen.classList.toggle('aa-line-away', e.target.scrollTop >= topbarLine.offsetHeight);
+  }, { capture: true, passive: true });
 
   function applySettingsFromDocument() {
     if (AudioArchive.style) {
@@ -646,7 +679,7 @@
     const title = AudioArchive.headerTitle || 'Audio Archive';
     const subtitle = AudioArchive.headerSubtitle || '';
 
-    renderTitles(title, subtitle);
+    renderTitles(title, subtitle, AudioArchive.subtitleFixed);
     loginTitle.textContent = title;
 
     const loginSubtitle = document.getElementById('login-subtitle');
@@ -842,6 +875,7 @@
       style: AudioArchive.style,
       title: AudioArchive.headerTitle || 'Audio Archive',
       subtitle: AudioArchive.headerSubtitle || '',
+      subtitleFixed: AudioArchive.subtitleFixed,
       themeAccent: AudioArchive.themeAccent,
       themeBar: AudioArchive.themeBar,
       themeBase: AudioArchive.themeBase,
@@ -916,7 +950,7 @@
         if (!nc) applyTheme(look.themeAccent, look.themeBar, look.themeBase);
       }
 
-      renderTitles(look.title || base.title, look.subtitle || '');
+      renderTitles(look.title || base.title, look.subtitle || '', look.subtitleFixed);
       let iconColor = look.themeBar || base.themeBar;
       if (look.design === 'nextcloud') iconColor = AudioArchive.ncPrimary();
       else if (style) iconColor = AAStyle.compute(style).themeColor;
@@ -1340,6 +1374,7 @@
           Look.show({
             title: AudioArchive.homeTitle || 'Meine Dateien',
             subtitle: AudioArchive.homeSubtitle,
+            subtitleFixed: false,
           }, 'home');
         } else {
           Look.reset();
@@ -5678,6 +5713,10 @@
       look.appendChild(field('Titel', title, isInternal ? 'Leer = Name des Ordners. Ein eigener Titel erscheint im Ordnerbaum und oben.' : 'Leer = Name des Ordners'));
       const subtitle = textInput(st.subtitle, '');
       look.appendChild(field('Zusatzzeile (optional)', subtitle));
+      // Zusatzzeile beim Scrollen stehen lassen (ab 1.13.0)
+      const subtitleFixed = checkbox('Zusatzzeile beim Scrollen stehen lassen', st.subtitleFixed === true);
+      look.append(subtitleFixed.wrap, el('p', 'panel-hint',
+        'Gilt auf dem Handy. Aus: Die Zeile scrollt mit der Liste nach oben weg, so bleibt mehr Platz für die Aufnahmen.'));
       // Text ueber den Aufnahmen (ab 0.31.0, Vikunja #39)
       // Ab 0.37.0 (Vikunja #49) mit Formatierungsleiste. Als <div>, nicht
       // per field() im <label> - dort loeste ein Klick den ersten Knopf aus.
@@ -5993,6 +6032,7 @@
         const settings = {
           title: title.value,
           subtitle: subtitle.value,
+          subtitleFixed: subtitleFixed.input.checked,
           notice: notice ? notice.value : (st.notice || ''),
           noticeClosable: noticeClosable.value,
           design: chosenDesign,

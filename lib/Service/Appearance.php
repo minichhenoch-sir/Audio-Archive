@@ -256,6 +256,7 @@ class Appearance {
                 $look[$key] = $settings[$key];
             }
         }
+        $look['subtitleFixed'] = ($settings['subtitleFixed'] ?? false) === true;
         // Gestaltung der Freigabe; ohne Wahl die eigene des Empfaengers
         $resolved = $this->resolveChoice(
             (string)($settings['design'] ?? ''),

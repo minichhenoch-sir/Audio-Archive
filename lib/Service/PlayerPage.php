@@ -369,6 +369,8 @@ class PlayerPage {
             'starColor' => Application::starColor($this->appConfig),
             'headerTitle' => $values['title'],
             'headerSubtitle' => $values['subtitle'],
+            // Zusatzzeile bleibt beim Scrollen stehen (ab 1.13.0), Wahl der Freigabe
+            'subtitleFixed' => ($shareSettings['subtitleFixed'] ?? false) === true ? '1' : '',
             'themeBar' => $values['themeBar'],
             'themeAccent' => $values['themeAccent'],
             'themeBase' => $values['themeBase'],

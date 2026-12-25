@@ -62,6 +62,9 @@ class ShareService {
     public const SETTING_DEFAULTS = [
         'title' => '',
         'subtitle' => '',
+        // Zusatzzeile auf schmalen Bildschirmen beim Scrollen stehen lassen
+        // (ab 1.13.0); sonst scrollt sie mit der Liste weg
+        'subtitleFixed' => false,
         // Text ueber den Aufnahmen (ab 0.31.0, Vikunja #39); '' = Text der Verwaltung
         'notice' => '',
         'design' => '',            // '' = Vorgabe (Administrator bzw. Empfaenger)

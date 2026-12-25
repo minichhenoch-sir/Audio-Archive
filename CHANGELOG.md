@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.13.0 – 2026-12-25
+
+### Added
+- Shares: new switch "Zusatzzeile beim Scrollen stehen lassen" (keep the
+  extra line in place while scrolling) in the "Appearance" tab
+
+### Changed
+- On phones the extra line below the title uses the full width instead of a
+  narrow column next to the buttons, and scrolls away with the list unless
+  the share keeps it in place. A trailing reference in brackets is no longer
+  split across lines
+- On phones the buttons in the "Classic" header are closer together, leaving
+  more room for the title
+
 ## 1.12.0 – 2026-12-20
 
 ### Added

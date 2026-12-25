@@ -276,8 +276,12 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
     (alle mit demselben Passwort) oder <em>Persönliche Konten</em> (siehe unten),</li>
     <li><strong>Ablaufdatum</strong>,</li>
     <li>ob <strong>Offline speichern</strong> und <strong>Herunterladen</strong> erlaubt sind,</li>
-    <li>Wiederholen-Vorgabe, Titel, Text über den Aufnahmen (auf Wunsch mit ✕ ausblendbar) und Gestaltung.</li>
+    <li>Wiederholen-Vorgabe, Titel, Zusatzzeile, Text über den Aufnahmen (auf Wunsch mit ✕ ausblendbar) und Gestaltung.</li>
   </ul>
+  <h3>Zusatzzeile unter dem Titel</h3>
+  <p>Im Tab <em>Aussehen</em> kannst du eine <strong>Zusatzzeile</strong> eintragen, zum Beispiel einen Bibelvers.
+  Auf dem Handy steht sie über die ganze Breite unter dem Titel und scrollt mit der Liste nach oben weg. Mit
+  <strong>„Zusatzzeile beim Scrollen stehen lassen“</strong> bleibt sie immer sichtbar.</p>
   <h3>Persönliche Konten</h3>
   <p>Statt eines gemeinsamen Passworts kann jede Person ein <strong>eigenes Konto</strong> für den Link bekommen:
   unter <em>Zugang</em> „Persönliche Konten“ wählen, speichern und im Tab <strong>„Konten“</strong> die Personen

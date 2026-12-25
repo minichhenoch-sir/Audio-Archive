@@ -77,6 +77,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
      data-favorites="<?php echo $escape($_['favorites'] ?? ''); ?>"
      data-header-title="<?php echo $escape($_['headerTitle']); ?>"
      data-header-subtitle="<?php echo $escape($_['headerSubtitle']); ?>"
+     data-subtitle-fixed="<?php echo $escape($_['subtitleFixed'] ?? ''); ?>"
      data-service-worker="<?php echo $escape($_['serviceWorkerUrl']); ?>"
      data-scope="<?php echo $escape($_['scopeUrl']); ?>"
      data-asset-base="<?php echo $escape($_['assetBase']); ?>"
@@ -216,6 +217,10 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
   <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
 
   <div class="library-scroll">
+  <!-- Zusatzzeile auf schmalen Bildschirmen (ab 1.13.0): eigene Zeile ueber die
+       volle Breite. Scrollt mit der Liste; soll sie stehen bleiben, haengt
+       app.js sie in die Kopfzeile um. -->
+  <p id="topbar-line" class="topbar-line" hidden></p>
   <div id="library" class="library">
     <p id="offline-banner" class="offline-banner" hidden>
       Keine Internetverbindung &ndash; es werden nur gespeicherte Aufnahmen angezeigt.

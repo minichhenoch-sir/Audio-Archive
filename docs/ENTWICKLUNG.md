@@ -2703,3 +2703,29 @@ abgespielt.
   MP3-Weg des MetadataReader gelandet.
 - **Handy-App:** `Player.supportedHere` kennt `wma` auf Android und iOS als
   nicht abspielbar – sie nimmt dann die MP3-Fassung des Servers.
+
+## 1.13.0: Zusatzzeile über die volle Breite, Schalter „stehen lassen“
+
+Rückmeldung von Henoch (25.12.2026, Bildschirmfoto vom Telefon): Der Vers
+unter dem Titel lief in einer schmalen Spalte neben den Knöpfen über vier
+Zeilen.
+
+- **Eigene Zeile `#topbar-line`** (nur bis 640 px Breite, darüber wie bisher
+  `.topbar-subtitle` unter dem Titel). `renderSubtitleLine()` in `app.js`
+  hängt sie an den Anfang von `.library-scroll` (scrollt mit, Vorgabe) oder
+  in `.topbar` (bleibt stehen). Das passt für beide Fälle: ohne Ordnerbaum
+  scrollt `#main-screen`, mit Baum `.library-scroll`.
+- **Einstellung `subtitleFixed`** je Freigabe (Tab „Aussehen“, Vorgabe aus).
+  Bewusst nicht in der Verwaltung: Darstellung gehört seit 1.3.0 in die
+  Freigaben. Für „Meine Dateien“ scrollt die Zeile immer mit.
+- Eine Stellenangabe in Klammern am Ende wird nicht umbrochen.
+- „Klassisch“: Trennlinie unter der Zeile, nach dem Wegscrollen unter der
+  Kopfzeile (`aa-line-away`); Knöpfe enger, damit der Titel mit fünf Knöpfen
+  nicht ins Zahnrad ragt. „Modern“: Glasfläche wie beim Titel.
+- Die Handy-App zeigt die Zusatzzeile nicht anders als bisher; beim Speichern
+  einer Freigabe dort bleibt `subtitleFixed` erhalten.
+
+Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 320/390/1200 px): Link und
+angemeldet mit Ordnerbaum, eingebettet und eigenständig, Klassisch und Modern,
+beide Schalterstellungen, Speichern über das Formular, keine Skriptfehler.
+Nicht geprüft: echtes Telefon.

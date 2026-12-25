@@ -92,6 +92,8 @@ const AudioArchive = (() => {
     favorites: el.dataset.favorites === '1',
     headerTitle: el.dataset.headerTitle || '',
     headerSubtitle: el.dataset.headerSubtitle || '',
+    // Zusatzzeile bleibt beim Scrollen stehen (ab 1.13.0)
+    subtitleFixed: el.dataset.subtitleFixed === '1',
     serviceWorker: el.dataset.serviceWorker || '',
     scope: el.dataset.scope || '',
     assetBase: el.dataset.assetBase || '',
