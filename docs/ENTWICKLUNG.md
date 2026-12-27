@@ -2758,3 +2758,31 @@ Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 390/1400 px) mit den
 Filterregeln als Stylesheet: Knöpfe, Neuladen, Teilen aus Zeile und Baum,
 Übersicht, Verwaltung, Empfänger ohne Weiterteilen, keine Skriptfehler.
 Nicht geprüft: Brave selbst, echter Server, echtes Telefon.
+
+## 1.15.0: Eigene Notiz je Freigabe
+
+Wunsch von Henoch (27.12.2026): eintragen können, an wen eine Freigabe ging
+oder wofür sie da ist.
+
+- Einstellung `note` in `SETTING_DEFAULTS` (höchstens 2000 Zeichen, reiner
+  Text, Anzeige über `textContent`). Keine Datenbank-Änderung.
+- **Nur für den Ersteller:** `ShareController::present()` leert sie für alle
+  anderen (auch Administratoren), Link-Seite und „Mit mir geteilt“ geben nur
+  einzeln genannte Einstellungen aus. In der Datenbank steht sie im Klartext.
+- `POST /api/shares/{id}/note` (`share#note`) ändert nur die Notiz, auch bei
+  abgelaufenen Freigaben. Beim normalen Speichern bleibt sie stehen, wenn das
+  Feld fehlt (Handy-App) oder ein Administrator speichert.
+- Oberfläche: `noteUi()` (Zettel hinter dem Namen, Eingabefeld darunter) in
+  Übersicht und Freigabeliste, Feld im Tab „Zugang“.
+- Einzeiliger gelber Zettel mit festen Farben, nur mit Symbol davor (Wunsch
+  von Henoch); der ganze Text steht im `title` und im Eingabefeld. Zeilen der
+  Übersicht brechen nie um.
+
+**Ordnerbaum:** Breite über `--aa-side-width` (200–800 px, höchstens 60 % des
+Fensters), Griff `.aa-side-grip`, je Gerät in `audioarchive_side_width`.
+Abgeschnittene Namen zeigt `.baum-name`: eine Fläche genau über der Zeile, die
+den Eintrag verlängert und sich wie er verhält (Klick, Teilen-Symbol am Ende).
+
+Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 390/1300 px): Notiz anlegen,
+ändern, leeren, suchen; unsichtbar für Empfänger, zweiten Administrator,
+Link-Seite und Handy-Schnittstelle; Ziehen, Merken, Zurücksetzen, ganze Namen.

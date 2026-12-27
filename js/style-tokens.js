@@ -299,6 +299,7 @@ window.AAStyle = (() => {
     const doc = {
       '--color-accent': toHex(c.accent),
       '--color-accent-deep': toHex(c.accentDeep),
+      '--aa-on-accent': toHex(c.accentText), // Schrift auf der Akzentfarbe (ab 1.15.0)
       '--color-accent-rgb': `${c.accent.r}, ${c.accent.g}, ${c.accent.b}`,
       '--color-ink': toHex(c.surfaceText),
       '--color-ink-soft': soft(c.surfaceText, 0.68),

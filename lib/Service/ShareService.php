@@ -116,7 +116,13 @@ class ShareService {
         'stats' => true,
         'statsCharts' => self::STATS_CHARTS_DEFAULT,
         'statsMetric' => 'seconds',
+        // Eigene Notiz des Erstellers (ab 1.15.0), z. B. an wen der Link ging.
+        // Nur fuer ihn: ShareController::present() leert sie fuer alle anderen.
+        'note' => '',
     ];
+
+    /** Hoechstlaenge der Notiz (ab 1.15.0) */
+    public const MAX_NOTE = 2000;
 
     /** Diagramme der Statistik (ab 1.8.0) */
     public const STATS_CHARTS = ['hours', 'weekdays', 'weeks', 'months', 'items'];
@@ -809,6 +815,11 @@ class ShareService {
         return $this->findById($share['id']) ?? $share;
     }
 
+    /** Nur die Notiz aendern (ab 1.15.0) - geht auch bei abgelaufenen Freigaben. */
+    public function setNote(array $share, string $note): array {
+        return $this->update($share, ['note' => $note] + $share['settings'], null, false);
+    }
+
     /**
      * Setzt den Passwort-Hash unveraendert (Uebernahme des frueheren
      * Administrator-Links, ab 1.2.0): Beide verwenden Nextclouds IHasher,
@@ -904,6 +915,7 @@ class ShareService {
         }
         $out['title'] = mb_substr($out['title'], 0, 200);
         $out['subtitle'] = mb_substr($out['subtitle'], 0, 500);
+        $out['note'] = mb_substr($out['note'], 0, self::MAX_NOTE);
         // Formatierter Text (ab 0.37.0, Vikunja #49) - bereinigt statt nur gekuerzt
         $out['notice'] = RichText::forStorage((string)$out['notice']);
 

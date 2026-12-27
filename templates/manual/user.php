@@ -149,6 +149,8 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   (640&nbsp;px) wieder her. Mit Nextcloud-Konto gibt es dafür auch einen Schieberegler in der
   <a href="#darstellung">Darstellung</a>. Dein Gerät merkt sich die Breite. Auf Handy und Tablet nutzt die Liste
   ohnehin die ganze Bildschirmbreite.</p>
+  <p>Auch der <strong>Ordnerbaum</strong> links lässt sich am Computer an seinem rechten Rand breiter ziehen (Doppelklick =
+  Standardbreite). Ist ein Ordnername dort abgeschnitten, wird er beim Darüberfahren hervorgehoben und ganz angezeigt.</p>
   <h3>Weiterhören</h3>
   <p>Hast du eine Aufnahme nicht zu Ende gehört, erscheint beim nächsten Öffnen über der Liste
   die Karte <strong>„Weiterhören“</strong> mit der Stelle, an der du aufgehört hast.</p>
@@ -304,6 +306,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <p><strong>Alle eigenen Freigaben auf einen Blick:</strong> Links im Ordnerbaum auf <strong>„Meine Freigaben“</strong> tippen.
   Dort lassen sie sich durchsuchen, nach Links oder Personen filtern, nach Name, Datum oder Ablauf sortieren, bearbeiten
   und löschen.</p>
+  <p><strong>Notizen:</strong> Über das Symbol <strong>+ 📝</strong> hinter dem Namen schreibst du zu jeder eigenen Freigabe etwas dazu, z. B. an wen
+  du den Link geschickt hast oder wofür er ist. Beim Darüberfahren steht die ganze Notiz da, ein Klick bearbeitet sie. Die Notiz siehst nur du – weder Empfänger noch Administratoren sehen sie
+  in der App. Die Suche in „Meine Freigaben“ findet auch Notizen. Leer speichern entfernt sie.</p>
   <p>In der Liste der Freigaben (Fenster nach „Diesen Ordner teilen“) hat jede eigene Freigabe zwei Reiter:
   <em>Freigabe</em> und <strong>„Statistik“</strong>. Dort siehst du als <strong>Liniendiagramme</strong>, zu welcher
   <strong>Tageszeit</strong>, an welchen <strong>Wochentagen</strong> und in welchen <strong>Wochen</strong> gehört wurde

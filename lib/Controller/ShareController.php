@@ -251,11 +251,30 @@ class ShareController extends Controller {
         if ($share['kind'] === Application::SHARE_KIND_LINK) {
             $settings['allowReshare'] = false;
         }
+        // Die Notiz aendert nur der Ersteller; fehlt sie (aeltere Handy-App,
+        // Administrator), bleibt sie stehen (ab 1.15.0)
+        if ($share['creator'] !== $this->uid() || !array_key_exists('note', $settings)) {
+            $settings['note'] = $share['settings']['note'];
+        }
 
         $newPassword = $removePassword ? '' : (($password === null || $password === '') ? null : $password);
         $share = $this->shares->update($share, $settings, $newPassword, $expiresAt, $newToken);
 
         return new DataResponse(['share' => $this->present($share)]);
+    }
+
+    /** Eigene Notiz zu einer Freigabe (ab 1.15.0) - nur der Ersteller. */
+    #[NoAdminRequired]
+    public function note(int $id, string $note = ''): DataResponse {
+        $share = $this->editable($id);
+        if (!is_array($share)) {
+            return $share;
+        }
+        if ($share['creator'] !== $this->uid()) {
+            return new DataResponse(['error' => 'Freigabe nicht gefunden.'], Http::STATUS_NOT_FOUND);
+        }
+        $share = $this->shares->setNote($share, $note);
+        return new DataResponse(['note' => $share['settings']['note']]);
     }
 
     #[NoAdminRequired]
@@ -593,6 +612,13 @@ class ShareController extends Controller {
             ];
         }
 
+        $own = $share['creator'] === $this->uid();
+        $settings = $share['settings'];
+        if (!$own) {
+            // Notizen sind nur fuer den Ersteller, auch nicht fuer Administratoren (ab 1.15.0)
+            $settings['note'] = '';
+        }
+
         return [
             'id' => $share['id'],
             'kind' => $share['kind'],
@@ -615,11 +641,11 @@ class ShareController extends Controller {
             // Persoenliche Konten statt gemeinsamem Passwort (ab 1.7.0)
             'accounts' => $share['accounts'],
             // Eigene Freigabe des Aufrufers: nur dann gibt es die Statistik (ab 1.8.0)
-            'own' => $share['creator'] === $this->uid(),
+            'own' => $own,
             'expires' => $share['expires'] === null ? '' : date('Y-m-d', $share['expires']),
             'expired' => $expired,
             'missing' => $folder === null,
-            'settings' => $share['settings'],
+            'settings' => $settings,
             'hasBackground' => $this->backgroundImage->exists(BackgroundImage::shareKey($share['id'])),
             'hasCoverImage' => $this->backgroundImage->exists(BackgroundImage::shareCoverKey($share['id'])),
             // Vorschau des eigenen Cover-Ersatzbildes im Formular (ab 0.20)

@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.15.0 – 2026-12-27
+
+### Added
+- Private note per share ("Notiz"), e.g. who received the link or what it is
+  for. Only the creator sees it in the app, neither recipients nor
+  administrators. Editable in "Meine Freigaben", in the share list of a
+  folder and in the share form; the search in "Meine Freigaben" finds it
+- The folder tree can be resized by dragging its right edge (double click
+  resets it); remembered per device. Folder names that are cut off there are
+  shown in full on hover
+
+### Changed
+- "Meine Freigaben" is more compact: name and note in one line, folder and
+  access below, icons for copy, edit and delete
+
 ## 1.14.0 – 2026-12-27
 
 ### Added

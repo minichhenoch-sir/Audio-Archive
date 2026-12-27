@@ -78,6 +78,8 @@ return [
         ['name' => 'share#create', 'url' => '/api/shares', 'verb' => 'POST'],
         ['name' => 'share#adminIndex', 'url' => '/api/admin/shares', 'verb' => 'GET'],
         ['name' => 'share#update', 'url' => '/api/shares/{id}', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+        // Eigene Notiz (ab 1.15.0)
+        ['name' => 'share#note', 'url' => '/api/shares/{id}/note', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
         ['name' => 'share#delete', 'url' => '/api/shares/{id}/delete', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
         ['name' => 'share#uploadBackground', 'url' => '/api/shares/{id}/background', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
         ['name' => 'share#removeBackground', 'url' => '/api/shares/{id}/background/remove', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],

@@ -1670,17 +1670,107 @@ body.has-bg-image #audioarchive .explorer-row.active {
 #audioarchive .freigaben-filter { background: none; }
 #audioarchive .freigaben-tools .freigaben-search { flex: 1 1 200px; min-width: 0; width: auto; }
 #audioarchive .freigaben-tools .freigaben-sort { flex: 0 1 auto; width: auto; }
+/* Kompakt: Name mit Notiz, darunter eine Zeile Angaben, rechts Symbole.
+   Zu langes wird abgeschnitten statt umgebrochen (ganz beim Darueberfahren). */
 #audioarchive .freigabe {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 14px;
-  padding: 12px 0;
+  column-gap: 10px;
+  padding: 6px 0;
   border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
-#audioarchive .freigabe-text { flex: 1 1 260px; min-width: 0; }
-#audioarchive .freigabe-text .panel-hint { margin: 2px 0 0; overflow-wrap: anywhere; }
-#audioarchive .freigabe-feedback:empty { display: none; }
+#audioarchive .freigabe-text { min-width: 0; }
+#audioarchive .freigabe-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Der Name hat Vorrang, die Notiz nimmt den Rest */
+#audioarchive .freigabe-kopf > .share-item-title { flex: 0 0 auto; max-width: 65%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#audioarchive .freigabe-info {
+  margin: 1px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#audioarchive .freigabe-name {
+  flex: 0 0 auto;
+  max-width: 65%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#audioarchive button.freigabe-name { cursor: pointer; }
+#audioarchive button.freigabe-name:hover { text-decoration: underline; }
+#audioarchive .freigabe-actions { display: flex; gap: 2px; }
+#audioarchive .freigabe-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--aa-accent-on-surface, var(--color-accent-deep));
+  cursor: pointer;
+}
+#audioarchive .freigabe-icon:hover { background: rgba(var(--color-accent-rgb, 185, 121, 63), 0.16); }
+#audioarchive .freigabe-icon.is-danger { color: #a3341f; }
+#audioarchive.aa-design-nextcloud .freigabe-icon:not(.is-danger) { color: var(--aa-nc-primary); }
+#audioarchive.aa-design-nextcloud .freigabe-icon:hover { background: var(--aa-nc-hover); }
+#audioarchive .freigabe.is-ended .freigabe-text { opacity: 0.6; }
+#audioarchive.aa-design-nextcloud .freigabe { border-top-color: var(--aa-nc-border); }
+/* Eigene Notiz (ab 1.15.0): kleiner gelber Zettel hinter dem Namen. Feste
+   Farben, damit er in jeder Gestaltung auffaellt. */
+#audioarchive .notiz-chip {
+  flex: 0 1 auto;
+  min-width: 34px;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 1px 8px;
+  border: 1px solid #e6b800;
+  border-radius: 6px;
+  background: #fff3b0;
+  color: #332800;
+  font: inherit;
+  font-size: calc(0.82 * var(--aa-rem));
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#audioarchive .notiz-chip.is-leer {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+}
+#audioarchive .notiz-chip:hover,
+#audioarchive .notiz-chip:focus-visible { border-color: #b38f00; opacity: 1; }
+#audioarchive .notiz-editor { grid-column: 1 / -1; padding: 6px 0 4px; }
+#audioarchive .notiz-editor[hidden] { display: none; }
+#audioarchive .notiz-editor .panel-row { margin-top: 6px; }
+#audioarchive .notiz-input { width: 100%; box-sizing: border-box; min-height: 4em; height: auto; resize: vertical; }
 #audioarchive .freigabe-name {
   display: block;
   max-width: 100%;
@@ -2191,7 +2281,8 @@ body.has-bg-image #audioarchive .explorer-row.active {
 }
 
 #audioarchive .sidebar {
-  flex: 0 0 280px;
+  /* Breite von app.js (ab 1.15.0, am rechten Rand ziehbar) */
+  flex: 0 0 min(var(--aa-side-width, 280px), 60%);
   overflow-y: auto;
   overscroll-behavior-y: contain;
   margin: 18px 0 calc(var(--player-bar-space, 0px) + 12px) 14px;
@@ -4139,6 +4230,67 @@ body > .aa-comment-notice {
     background: var(--color-accent, var(--color-primary-element, #00679e));
   }
 }
+/* Griff am rechten Rand des Ordnerbaums (ab 1.15.0) */
+#audioarchive .aa-side-grip { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  #audioarchive .sidebar:not([hidden]) + .aa-side-grip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 12px;
+    align-self: flex-start;
+    margin-right: -12px;
+    cursor: ew-resize;
+    z-index: 3;
+    touch-action: none;
+    outline: none;
+  }
+  #audioarchive .aa-side-grip .aa-width-grip-pill {
+    position: static;
+    width: 4px;
+    height: 46px;
+    margin: 0;
+    border-radius: 2px;
+    background: rgba(128, 128, 128, 0.6);
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease;
+  }
+  #audioarchive .sidebar:hover + .aa-side-grip .aa-width-grip-pill { opacity: 1; }
+  #audioarchive .aa-side-grip:hover .aa-width-grip-pill,
+  #audioarchive .aa-side-grip:focus-visible .aa-width-grip-pill,
+  #audioarchive .aa-side-grip.is-dragging .aa-width-grip-pill {
+    opacity: 1;
+    background: var(--color-accent, var(--color-primary-element, #00679e));
+  }
+}
+/* Abgeschnittener Ordnername beim Darueberfahren (ab 1.15.0): Der Eintrag
+   wird in seiner Zeile laenger und ragt hervorgehoben ueber den Baum hinaus. */
+#audioarchive .baum-name {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  box-sizing: border-box;
+  padding: 0 12px 0 2px;
+  border-radius: calc(10px * var(--aa-rf, 1));
+  background: var(--color-accent, #b9793f);
+  color: var(--aa-on-accent, #2a1a0e);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  font-size: calc(0.9 * var(--aa-rem));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#audioarchive .baum-name .tree-icon,
+#audioarchive .baum-name .tree-give { color: inherit !important; opacity: 1 !important; margin: 0; }
+#audioarchive.aa-design-nextcloud .baum-name {
+  border-radius: var(--aa-nc-radius);
+  background: var(--aa-nc-primary);
+  color: var(--aa-nc-primary-text, #fff);
+}
+#audioarchive .baum-name[hidden] { display: none; }
 #audioarchive.aa-width-dragging,
 #audioarchive.aa-width-dragging * {
   cursor: ew-resize !important;

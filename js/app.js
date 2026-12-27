@@ -4610,6 +4610,80 @@
       Tree.setOverview(false);
     }
 
+    /**
+     * Eigene Notiz einer Freigabe (ab 1.15.0): anzeigen, hinzufuegen,
+     * aendern. Leer speichern entfernt sie.
+     */
+    const NOTE_MAX = 2000;
+    const NOTE_PLACEHOLDER = 'z. B. an Familie Müller geschickt, für die Chorprobe im März';
+
+    function noteInput(value) {
+      const area = el('textarea', 'panel-input notiz-input');
+      area.rows = 3;
+      area.maxLength = NOTE_MAX;
+      area.placeholder = NOTE_PLACEHOLDER;
+      area.value = value || '';
+      return area;
+    }
+
+    /**
+     * chip: kleiner Zettel hinter dem Namen, einzeilig (ganzer Text beim
+     * Darueberfahren); editor: Platz fuer das Eingabefeld unter der Zeile.
+     */
+    function noteUi(share) {
+      const chip = el('button', 'notiz-chip');
+      chip.type = 'button';
+      const editor = el('div', 'notiz-editor');
+      editor.hidden = true;
+
+      function show() {
+        const note = share.settings.note || '';
+        editor.hidden = true;
+        editor.textContent = '';
+        chip.textContent = note ? '📝 ' + note : '+ 📝';
+        chip.classList.toggle('is-leer', !note);
+        chip.title = note ? note + '\n\n(Klicken zum Bearbeiten)' : 'Notiz hinzufügen';
+        chip.setAttribute('aria-label', note ? 'Notiz: ' + note + ' – bearbeiten' : 'Notiz hinzufügen');
+        chip.setAttribute('aria-expanded', 'false');
+      }
+
+      function write() {
+        editor.textContent = '';
+        const area = noteInput(share.settings.note);
+        area.setAttribute('aria-label', 'Notiz zu „' + nameOf(share) + '“');
+        const hint = el('span', 'panel-hint', 'Nur für dich sichtbar.');
+        const row = el('div', 'panel-row');
+        const done = () => {
+          show();
+          chip.focus();
+        };
+        const save = button('Speichern', 'panel-button--primary', async () => {
+          save.disabled = true;
+          try {
+            const data = await request(AudioArchive.api('shares/' + share.id + '/note'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ note: area.value }),
+            });
+            share.settings.note = data.note;
+            done();
+          } catch (err) {
+            hint.textContent = err.message;
+            save.disabled = false;
+          }
+        });
+        row.append(save, button('Abbrechen', '', done), hint);
+        editor.append(area, row);
+        editor.hidden = false;
+        chip.setAttribute('aria-expanded', 'true');
+        area.focus();
+      }
+
+      chip.addEventListener('click', () => (editor.hidden ? write() : show()));
+      show();
+      return { chip, editor };
+    }
+
     /** Loeschen mit Rueckfrage; true, wenn geloescht. */
     async function removeShare(share) {
       const consequence = share.kind === 'internal'
@@ -4663,7 +4737,7 @@
       const tools = el('div', 'panel-row freigaben-tools');
       const search = el('input', 'panel-input freigaben-search');
       search.type = 'search';
-      search.placeholder = 'Name, Ordner oder Person suchen …';
+      search.placeholder = 'Name, Ordner, Person oder Notiz suchen …';
       search.setAttribute('aria-label', 'Freigaben durchsuchen');
       const sortSelectEl = el('select', 'panel-input freigaben-sort');
       sortSelectEl.setAttribute('aria-label', 'Sortierung');
@@ -4714,7 +4788,7 @@
         const q = search.value.trim().toLowerCase();
         const test = FILTERS.find((f) => f[0] === filter)[2];
         const hits = sortShares(shares.filter((s) => test(s)
-          && (nameOf(s) + ' ' + whereOf(s) + ' ' + describe(s) + ' ' + (s.slug || '')).toLowerCase().includes(q)), sort);
+          && (nameOf(s) + ' ' + whereOf(s) + ' ' + describe(s) + ' ' + (s.slug || '') + ' ' + (s.settings.note || '')).toLowerCase().includes(q)), sort);
         listEl.textContent = '';
         status.hidden = hits.length > 0;
         if (shares.length === 0) {
@@ -4725,42 +4799,68 @@
         hits.forEach((share) => listEl.appendChild(renderRow(share)));
       }
 
+      const ICONS = {
+        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>',
+        edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+        remove: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+      };
+
+      function iconButton(icon, label, className, onClick) {
+        const b = el('button', 'freigabe-icon' + (className ? ' ' + className : ''));
+        b.type = 'button';
+        b.title = label;
+        b.setAttribute('aria-label', label);
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" '
+          + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[icon] + '</svg>';
+        b.addEventListener('click', onClick);
+        return b;
+      }
+
+      /** Zwei schmale Zeilen: Name mit Notiz, darunter Ordner und Zugang. */
       function renderRow(share) {
         const row = el('div', 'freigabe' + (share.expired || share.missing ? ' is-ended' : ''));
-        const text = el('div', 'freigabe-text');
         const name = el(share.missing ? 'span' : 'button', 'freigabe-name', nameOf(share));
+        name.title = nameOf(share);
         if (!share.missing) {
           name.type = 'button';
-          name.title = 'Ordner öffnen';
           name.addEventListener('click', () => openFromList(share));
         }
-        text.append(name, el('p', 'panel-hint', whereOf(share)), el('p', 'panel-hint', describe(share)));
-        const feedback = el('p', 'panel-hint freigabe-feedback');
-        feedback.setAttribute('role', 'status');
-        text.appendChild(feedback);
+        const note = noteUi(share);
+        const head = el('div', 'freigabe-kopf');
+        head.append(name, note.chip);
+        const infoText = whereOf(share) + ' · ' + describe(share);
+        const info = el('p', 'panel-hint freigabe-info', infoText);
+        info.title = infoText;
+        info.setAttribute('role', 'status');
+        const say = (message) => {
+          info.textContent = message;
+          window.setTimeout(() => { info.textContent = infoText; }, 4000);
+        };
+        const text = el('div', 'freigabe-text');
+        text.append(head, info);
         const actions = el('div', 'freigabe-actions');
         if (isLink(share) && !share.expired && !share.missing) {
-          actions.appendChild(button('Link kopieren', '', async () => {
+          actions.appendChild(iconButton('copy', 'Link kopieren', '', async () => {
             try {
               await navigator.clipboard.writeText(share.url);
-              feedback.textContent = 'Link kopiert.';
+              say('Link kopiert.');
             } catch (err) {
-              feedback.textContent = share.url;
+              window.prompt('Link zum Kopieren:', share.url);
             }
           }));
         }
-        if (!share.missing) actions.appendChild(button('Bearbeiten', '', () => openFromList(share, true)));
-        actions.appendChild(button('Löschen', 'panel-button--danger', async () => {
+        if (!share.missing) actions.appendChild(iconButton('edit', 'Bearbeiten', '', () => openFromList(share, true)));
+        actions.appendChild(iconButton('remove', 'Löschen', 'is-danger', async () => {
           try {
             if (!(await removeShare(share))) return;
             shares = shares.filter((s) => s.id !== share.id);
             render();
             sharesChanged();
           } catch (err) {
-            feedback.textContent = err.message;
+            say(err.message);
           }
         }));
-        row.append(text, actions);
+        row.append(text, actions, note.editor);
         return row;
       }
 
@@ -4983,7 +5083,14 @@
 
     function renderShareItem(share, highlight) {
       const item = el('div', 'share-item' + (highlight ? ' is-new' : ''));
-      item.appendChild(el('p', 'share-item-title', share.settings.title || share.folderName || 'Freigabe'));
+      const itemHead = el('div', 'freigabe-kopf');
+      itemHead.appendChild(el('p', 'share-item-title', share.settings.title || share.folderName || 'Freigabe'));
+      item.appendChild(itemHead);
+      if (share.own) {
+        const note = noteUi(share);
+        itemHead.appendChild(note.chip);
+        item.appendChild(note.editor);
+      }
       // Reiter "Freigabe" und "Statistik" (ab 1.8.0) - die Statistik nur bei eigenen Freigaben
       let overview = item;
       if (share.own) {
@@ -5994,6 +6101,12 @@
       expires.min = new Date().toISOString().slice(0, 10);
       access.appendChild(field('Ablaufdatum (optional)', expires,
         'Leer = unbegrenzt. Gilt bis einschließlich dieses Tages.'));
+      // Eigene Notiz (ab 1.15.0) - nur der Ersteller sieht und aendert sie
+      const note = isNew || share.own ? noteInput(st.note) : null;
+      if (note) {
+        access.appendChild(field('Notiz (optional)', note,
+          'Nur für dich, z. B. an wen du den Link geschickt hast oder wofür er ist. Empfänger sehen sie nicht.'));
+      }
       panel.appendChild(access);
 
       // Funktionen
@@ -6375,6 +6488,7 @@
           nameRules: rulesEditor ? rulesEditor.value() : (st.nameRules || []),
           access: accessMode && accessMode.value === 'accounts' ? 'accounts' : '',
           ...statsUi.value(),
+          ...(note ? { note: note.value } : {}),
         };
         if (accessMode && accessMode.value === 'password' && !password.value && (isNew || !share.hasPassword)) {
           showError(error, 'Bitte ein Passwort eingeben – oder unter „Zugang“ „Offen“ wählen.');
@@ -7121,6 +7235,192 @@
 
     apply(read(), false);
     alignBar();
+  })();
+
+  /* ------------------------------------------------------------------
+   * Ordnerbaum (ab 1.15.0, Wunsch von Henoch): Breite am rechten Rand
+   * ziehen (Doppelklick = Standard, Pfeiltasten), je Geraet gemerkt. Dazu
+   * der ganze Name neben dem Baum, wenn er dort abgeschnitten ist.
+   * ------------------------------------------------------------------ */
+  (() => {
+    const KEY = 'audioarchive_side_width';
+    const DEFAULT = 280;
+    const MIN = 200;
+    const MAX = 800;
+    const STEP = 20;
+    const root = document.getElementById('audioarchive');
+    const sidebar = document.getElementById('sidebar');
+    if (!root || !sidebar) return;
+
+    let current = DEFAULT;
+    const grip = document.createElement('div');
+    grip.className = 'aa-side-grip';
+    grip.setAttribute('role', 'separator');
+    grip.setAttribute('aria-orientation', 'vertical');
+    grip.setAttribute('aria-label', 'Breite des Ordnerbaums');
+    grip.setAttribute('aria-valuemin', String(MIN));
+    grip.setAttribute('aria-valuemax', String(MAX));
+    grip.tabIndex = 0;
+    grip.title = 'Ziehen ändert die Breite · Doppelklick: Standardbreite';
+    const pill = document.createElement('span');
+    pill.className = 'aa-width-grip-pill';
+    grip.appendChild(pill);
+    sidebar.after(grip);
+
+    /** Hoechstens 60 % des Fensters, damit die Liste Platz behaelt (wie in style.css). */
+    function limit() {
+      return Math.max(MIN, Math.min(MAX, Math.floor(sidebar.parentElement.clientWidth * 0.6)));
+    }
+
+    function apply(width, save) {
+      const n = Math.round(Number(width));
+      current = Number.isFinite(n) ? Math.max(MIN, Math.min(MAX, n)) : DEFAULT;
+      if (current === DEFAULT) root.style.removeProperty('--aa-side-width');
+      else root.style.setProperty('--aa-side-width', current + 'px');
+      grip.setAttribute('aria-valuenow', String(current));
+      grip.setAttribute('aria-valuetext', current + ' px');
+      if (!save) return;
+      try {
+        if (current === DEFAULT) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, String(current));
+      } catch (e) { /* gilt dann nur bis zum Neuladen */ }
+    }
+
+    let startX = 0;
+    let startWidth = 0;
+    grip.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      startX = ev.clientX;
+      startWidth = sidebar.offsetWidth;
+      grip.setPointerCapture(ev.pointerId);
+      grip.classList.add('is-dragging');
+      root.classList.add('aa-width-dragging');
+    });
+    grip.addEventListener('pointermove', (ev) => {
+      if (!grip.hasPointerCapture(ev.pointerId) || ev.clientX === startX) return;
+      apply(Math.min(limit(), startWidth + ev.clientX - startX), false);
+    });
+    const end = (ev) => {
+      if (!grip.hasPointerCapture(ev.pointerId)) return;
+      grip.releasePointerCapture(ev.pointerId);
+      grip.classList.remove('is-dragging');
+      root.classList.remove('aa-width-dragging');
+      apply(current, true);
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    grip.addEventListener('dblclick', () => apply(DEFAULT, true));
+    grip.addEventListener('keydown', (ev) => {
+      let next = null;
+      if (ev.key === 'ArrowRight') next = current + STEP;
+      else if (ev.key === 'ArrowLeft') next = current - STEP;
+      else if (ev.key === 'Home') next = MIN;
+      else if (ev.key === 'End') next = limit();
+      if (next === null) return;
+      ev.preventDefault();
+      ev.stopPropagation(); // nicht als Spulen im Player werten
+      apply(Math.min(limit(), next), true);
+    });
+
+    // Der Griff ist so hoch wie der Baum (der ist je nach Gestaltung kuerzer als das Fenster)
+    function alignGrip() {
+      grip.style.height = sidebar.offsetHeight + 'px';
+      grip.style.marginTop = sidebar.offsetTop + 'px';
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(alignGrip).observe(sidebar);
+
+    // ---------- Ganzer Name beim Darueberfahren ----------
+    /*
+     * Der Eintrag wird in seiner Zeile laenger und ragt hervorgehoben ueber
+     * den Baum hinaus. Der Baum scrollt und schneidet alles ab - deshalb eine
+     * eigene Flaeche genau darueber, die sich wie der Eintrag verhaelt.
+     */
+    const tip = document.createElement('div');
+    tip.className = 'baum-name';
+    tip.setAttribute('aria-hidden', 'true'); // Bildschirmleser lesen den ganzen Namen ohnehin
+    tip.hidden = true;
+    root.appendChild(tip);
+    let tipItem = null;
+
+    function hideTip() {
+      if (tipItem) {
+        const btn = tipItem.querySelector('.tree-label');
+        if (btn) btn.title = btn.textContent;
+      }
+      tipItem = null;
+      tip.hidden = true;
+    }
+
+    function showTip(item) {
+      if (item === tipItem) return;
+      hideTip();
+      const btn = item && item.querySelector('.tree-label');
+      const text = btn && btn.querySelector('.tree-label-text');
+      if (!text || text.scrollWidth <= text.clientWidth || root.classList.contains('aa-width-dragging')) return;
+      const r = item.getBoundingClientRect();
+      const left = btn.getBoundingClientRect().left;
+      tipItem = item;
+      btn.removeAttribute('title'); // sonst doppelt
+      tip.textContent = '';
+      const icon = btn.querySelector('.tree-icon');
+      if (icon) tip.appendChild(icon.cloneNode(true));
+      const name = document.createElement('span');
+      name.textContent = text.textContent;
+      tip.appendChild(name);
+      // Das Teilen-Symbol rueckt ans Ende des langen Namens
+      const give = item.querySelector('.tree-give');
+      if (give) {
+        const copy = give.cloneNode(true);
+        copy.tabIndex = -1;
+        copy.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          hideTip();
+          give.click();
+        });
+        tip.appendChild(copy);
+      }
+      tip.classList.toggle('is-active', item.classList.contains('is-active'));
+      tip.style.maxWidth = (window.innerWidth - left - 16) + 'px';
+      tip.style.minHeight = r.height + 'px';
+      tip.style.left = left + 'px';
+      tip.style.top = r.top + 'px';
+      tip.hidden = false;
+      // In Nextclouds Rahmen zaehlt "fixed" nicht ab dem Fensterrand: nachmessen
+      const t = tip.getBoundingClientRect();
+      tip.style.left = (left + left - t.left) + 'px';
+      tip.style.top = (r.top + r.top - t.top) + 'px';
+    }
+
+    // Fokus im Baum lassen: sonst schliesst 'focusout' die Flaeche vor dem Klick
+    tip.addEventListener('mousedown', (ev) => ev.preventDefault());
+    tip.addEventListener('click', () => {
+      const btn = tipItem && tipItem.querySelector('.tree-label');
+      hideTip();
+      if (btn) btn.click();
+    });
+    tip.addEventListener('mouseleave', (ev) => {
+      if (!(tipItem && tipItem.contains(ev.relatedTarget))) hideTip();
+    });
+    tip.addEventListener('wheel', (ev) => {
+      sidebar.scrollTop += ev.deltaY;
+      hideTip();
+    }, { passive: true });
+    if (window.matchMedia('(hover: hover)').matches) {
+      sidebar.addEventListener('mouseover', (ev) => showTip(ev.target.closest('.tree-item')));
+      sidebar.addEventListener('mouseleave', (ev) => { if (!tip.contains(ev.relatedTarget)) hideTip(); });
+    }
+    sidebar.addEventListener('focusin', (ev) => {
+      if (ev.target.matches('.tree-label:focus-visible')) showTip(ev.target.closest('.tree-item'));
+      else hideTip();
+    });
+    sidebar.addEventListener('focusout', hideTip);
+    sidebar.addEventListener('scroll', hideTip, { passive: true });
+
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) { /* Standard */ }
+    apply(saved === null ? DEFAULT : parseInt(saved, 10), false);
+    alignGrip();
   })();
 
   applySettingsFromDocument();
