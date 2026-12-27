@@ -227,8 +227,8 @@ def shot_share(browser, url, out):
     s.api('POST', '/api/user/settings', {'design': 'custom'})
     open_recording(s.page, url + APP + '/', 'home',
                    SHARE_FOLDER + '/Vorträge 2026/2026_02 Februar/01 Neu anfangen.mp3', play=False)
-    s.page.click('#share-btn')
-    s.page.locator('#share-panel button', has_text='Neuer Link').first.click()
+    s.page.click('#folder-teilen-btn')
+    s.page.locator('#teilen-panel button', has_text='Neuer Link').first.click()
     s.page.wait_for_timeout(1200)
     s.page.mouse.move(0, 0)
     s.page.screenshot(path=str(out / '3-share.png'))
@@ -288,8 +288,8 @@ def shot_manual(browser, url, admin, share_id, out):
         s.api('POST', '/api/user/settings', {'design': design})
         open_recording(s.page, url + APP + '/app', 'home',
                        SHARE_FOLDER + '/Vorträge 2026/2026_02 Februar/01 Neu anfangen.mp3', play=False)
-        s.page.click('#share-btn')
-        s.page.locator('#share-panel button', has_text='Neuer Link').first.click()
+        s.page.click('#folder-teilen-btn')
+        s.page.locator('#teilen-panel button', has_text='Neuer Link').first.click()
         s.page.wait_for_timeout(1200)
         s.page.mouse.move(0, 0)
         save_jpg(s.page.screenshot(), target / 'share.jpg')

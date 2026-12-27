@@ -2729,3 +2729,32 @@ Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 320/390/1200 px): Link und
 angemeldet mit Ordnerbaum, eingebettet und eigenständig, Klassisch und Modern,
 beide Schalterstellungen, Speichern über das Formular, keine Skriptfehler.
 Nicht geprüft: echtes Telefon.
+
+## 1.14.0: Teilen in Liste und Baum, Übersicht „Meine Freigaben“, Werbeblocker
+
+Rückmeldung von Henoch (27.12.2026): In Brave fehlte „Diesen Ordner teilen“,
+obwohl das Teilen erlaubt war (`data-can-share="1"`).
+
+- **Werbeblocker:** Die Knöpfe über der Liste hießen `.share-btn`, das
+  Formular `.share-panel`. „Fanboy Social“ enthält `##.share-btn`, „AdGuard
+  Social“ zusätzlich `##.share-panel` – ohne Ausnahme für eigene Server.
+  Jetzt `.folder-btn`, `#folder-teilen-btn` und `#teilen-panel`. **Regel:**
+  sichtbare Elemente nicht `share-btn`, `share-panel` o. Ä. nennen; neue
+  Namen gegen diese Listen prüfen.
+- **Teilen-Symbol** (`Shares.giveButton`): `.row-give` in der Ordner-Zeile
+  (ab 641 px), `.tree-give` im Ordnerbaum (mit Maus erst beim Darüberfahren,
+  auf Touch-Geräten immer). `canGive()` ist die eine Stelle für „darf geteilt
+  werden“, auch für den Knopf über der Liste. Farbig, wenn der Ordner eine
+  gültige eigene Freigabe hat (`sharedKeys`, gefüllt von `fetchOwn()`).
+- **Übersicht** (`Shares.openOverview`, `#freigaben-panel`, Klasse
+  `aa-uebersicht`): Suche, Filter, Sortierung (je Gerät gemerkt).
+- **ZIP-Knopf:** `Shares.onFolderLoaded()` lief vor dem Übernehmen von
+  `data.features`; nach dem Neuladen im Unterordner fehlte er deshalb.
+- **Verwaltung:** `feature_download` und `feature_folder_download` haben keine
+  Schalter mehr. Die Werte bleiben gespeichert, weil die einmaligen
+  Übernahmen aus 1.2.0/1.3.0 sie lesen.
+
+Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 390/1400 px) mit den
+Filterregeln als Stylesheet: Knöpfe, Neuladen, Teilen aus Zeile und Baum,
+Übersicht, Verwaltung, Empfänger ohne Weiterteilen, keine Skriptfehler.
+Nicht geprüft: Brave selbst, echter Server, echtes Telefon.

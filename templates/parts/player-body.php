@@ -412,7 +412,9 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
 
     <!-- Ordner teilen (angemeldet, sofern erlaubt) -->
     <div id="folder-actions" class="folder-actions" hidden>
-      <button type="button" id="share-btn" class="share-btn">
+      <!-- Namen ohne "share-btn" (ab 1.14.0): Filterlisten von Werbeblockern
+           (Fanboy Social, AdGuard Social) blenden diese Klasse ueberall aus -->
+      <button type="button" id="folder-teilen-btn" class="folder-btn">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
           <line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>
@@ -420,7 +422,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
         <span>Diesen Ordner teilen</span>
       </button>
       <!-- Ordner als ZIP herunterladen (ab 0.25.0) -->
-      <a id="zip-btn" class="share-btn" href="#" download hidden>
+      <a id="zip-btn" class="folder-btn" href="#" download hidden>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 21h14"/>
         </svg>
@@ -437,7 +439,10 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
     </div>
 
     <!-- Freigaben dieses Ordners: Liste und Formular, von app.js gefuellt -->
-    <section id="share-panel" class="panel share-panel" hidden></section>
+    <section id="teilen-panel" class="panel teilen-panel" hidden></section>
+
+    <!-- Uebersicht "Meine Freigaben" (ab 1.14.0), von app.js gefuellt -->
+    <section id="freigaben-panel" class="panel freigaben-panel" hidden></section>
 
     <!-- Offline-Leiste: erscheint nur in Ordnern, die Aufnahmen enthalten -->
     <div id="offline-bar" class="offline-bar" hidden>

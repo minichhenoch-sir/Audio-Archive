@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.14.0 – 2026-12-27
+
+### Added
+- Share icon directly in the folder rows (wide screens) and in the folder
+  tree; coloured when the folder is already shared
+- "Meine Freigaben" (my shares) opens an overview: search, filter by links,
+  people or expired, sort by name, newest or expiry date, copy link, edit,
+  delete. The entries in the folder tree are now sorted by name
+
+### Changed
+- Admin settings: the two download switches are gone. They had no effect
+  since 1.3.0 – every share decides for itself, own files can always be
+  downloaded
+
+### Fixed
+- Ad blockers with "social" filter lists (e.g. in Brave or AdGuard) hid the
+  buttons "Diesen Ordner teilen" and "Ordner herunterladen (ZIP)" and, with
+  AdGuard, the whole share form, because of their class names
+- "Ordner herunterladen (ZIP)" was missing after reloading the page inside a
+  subfolder
+
 ## 1.13.0 – 2026-12-25
 
 ### Added

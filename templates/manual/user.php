@@ -227,12 +227,12 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
 <section id="herunterladen" class="m-section">
   <h2><span class="m-num">8</span>Herunterladen</h2>
   <ul>
-    <li><strong>Einzelne Aufnahme</strong> <?php echo $opt('herunterladen'); ?>: Pfeil-Symbol ⬇ ganz rechts in der Zeile, hinter dem Stern („Aufnahme herunterladen“).</li>
-    <li><strong>Ganzer Ordner</strong> <?php echo $opt('zip'); ?>: Pfeil-Symbol ⬇ ganz rechts in der Ordner-Zeile
+    <li><strong>Einzelne Aufnahme</strong>: Pfeil-Symbol ⬇ ganz rechts in der Zeile, hinter dem Stern („Aufnahme herunterladen“).</li>
+    <li><strong>Ganzer Ordner</strong>: Pfeil-Symbol ⬇ ganz rechts in der Ordner-Zeile
     („Ordner als ZIP herunterladen“) oder <strong>„Ordner herunterladen (ZIP)“</strong> über der Liste des geöffneten
-    Ordners – mit allen Aufnahmen, Unterordnern und Ordnerbildern. Die oberste Ebene lässt sich nicht als Ganzes herunterladen.
-    Mit Nextcloud-Konto geht das bei deinen eigenen Dateien immer.</li>
+    Ordners – mit allen Aufnahmen, Unterordnern und Ordnerbildern. Die oberste Ebene lässt sich nicht als Ganzes herunterladen.</li>
   </ul>
+  <p>Bei deinen eigenen Dateien geht beides immer. Bei Links und geteilten Ordnern nur, wenn es beim Teilen erlaubt wurde.</p>
   <p>Heruntergeladene Dateien liegen danach ganz normal auf deinem Gerät.</p>
 </section>
 
@@ -252,7 +252,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
 <section id="teilen" class="m-section">
   <h2><span class="m-num">10</span>Ordner teilen <?php echo $opt('teilen'); ?></h2>
   <p>Mit Nextcloud-Konto kannst du Ordner weitergeben – sofern der Administrator dir das erlaubt.
-  Ordner öffnen und über der Liste auf <strong>„Diesen Ordner teilen“</strong> tippen.
+  Ordner öffnen und über der Liste auf <strong>„Diesen Ordner teilen“</strong> tippen. Am Rechner geht es auch direkt über
+  das Teilen-Symbol in der Ordner-Zeile, und links im Ordnerbaum beim Darüberfahren. Ist das Symbol farbig, ist der Ordner
+  schon geteilt.
   Eine Freigabe umfasst immer auch alle Unterordner.</p>
   <p>Die Einstellungen einer Freigabe stehen in <strong>Tabs</strong>: <em>Zugang</em> (Personen bzw. Link,
   Passwort oder Konten, Ablaufdatum), <em>Funktionen</em>, <em>Aussehen</em> und <em>Namen</em>; bei gespeicherten
@@ -299,6 +301,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <p>Die Konten sind keine Nextcloud-Konten; sie gelten nur für diesen Link und werden mit ihm gelöscht. Für die
   Mails muss in Nextcloud der Mailversand eingerichtet sein.</p>
   <h3>Statistik</h3>
+  <p><strong>Alle eigenen Freigaben auf einen Blick:</strong> Links im Ordnerbaum auf <strong>„Meine Freigaben“</strong> tippen.
+  Dort lassen sie sich durchsuchen, nach Links oder Personen filtern, nach Name, Datum oder Ablauf sortieren, bearbeiten
+  und löschen.</p>
   <p>In der Liste der Freigaben (Fenster nach „Diesen Ordner teilen“) hat jede eigene Freigabe zwei Reiter:
   <em>Freigabe</em> und <strong>„Statistik“</strong>. Dort siehst du als <strong>Liniendiagramme</strong>, zu welcher
   <strong>Tageszeit</strong>, an welchen <strong>Wochentagen</strong> und in welchen <strong>Wochen</strong> gehört wurde

@@ -263,7 +263,8 @@ occ app:remove audioarchive</pre>
     <dt>Hörer werden nach dem Passwort gefragt, obwohl „Angemeldet bleiben“ eingeschaltet ist.</dt>
     <dd>Nach einer Passwortänderung muss es überall neu eingegeben werden.</dd>
     <dt>Nutzer sehen den Knopf „Diesen Ordner teilen“ nicht.</dt>
-    <dd>„Freigaben durch Nutzer“ einschalten und prüfen, ob der Nutzer in einer der angehakten Gruppen ist.</dd>
+    <dd>„Freigaben durch Nutzer“ einschalten und prüfen, ob der Nutzer in einer der angehakten Gruppen ist. Bis Version 1.13 konnten auch
+    Werbeblocker (z. B. Brave, AdGuard) den Knopf ausblenden.</dd>
     <dt>Im Hilfe-Fenster fehlen E-Mail und Nachrichtenfeld.</dt>
     <dd>Unter <em>Hilfe und Kontakt</em> eine Gruppe oder E-Mail-Adresse eintragen. Die Anleitung ist immer erreichbar.</dd>
     <dt>Einladungen bei Links mit persönlichen Konten kommen nicht an.</dt>

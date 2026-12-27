@@ -33,7 +33,6 @@
   const userShares = el('aa-user-shares');
   const featureOffline = el('aa-feature-offline');
   const offlineOpen = el('aa-offline-open');
-  const featureDownload = el('aa-feature-download');
   const sortDefault = el('aa-sort-default');
   const showFolderCount = el('aa-show-folder-count'); // ab 0.30.0 (Vikunja #42)
   // Anzeige in der Liste, Namen, Sternfarbe (ab 0.33.0, Vikunja #50, #44, #3)
@@ -53,7 +52,6 @@
   const helpEmail = el('aa-help-email');
   const repeatDefault = el('aa-repeat-default');
   const featureFavorites = el('aa-feature-favorites');
-  const featureFolderDownload = el('aa-feature-folder-download');
   const transcode = el('aa-transcode');
   const rememberDays = el('aa-remember-days');
   const status = el('aa-status');
@@ -64,7 +62,6 @@
   userShares.checked = state.userShares !== false;
   featureOffline.checked = state.featureOffline !== false;
   offlineOpen.checked = state.offlineOpen !== false;
-  featureDownload.checked = state.featureDownload === true;
   sortDefault.value = ['newest', 'random'].includes(state.sortDefault) ? state.sortDefault : 'name';
   showFolderCount.checked = state.showFolderCount === true;
   showFolderDate.checked = state.showFolderDate !== false;
@@ -98,7 +95,6 @@
   syncCommentOptions();
   repeatDefault.value = ['off', 'next', 'folder', 'one'].includes(state.repeatDefault) ? state.repeatDefault : 'next';
   featureFavorites.checked = state.featureFavorites !== false;
-  featureFolderDownload.checked = state.featureFolderDownload === true;
   // Umwandlung in MP3 (ab 0.27.0): ohne ffmpeg nicht waehlbar
   transcode.checked = state.transcode === true && !!state.ffmpegPath;
   transcode.disabled = !state.ffmpegPath;
@@ -138,7 +134,6 @@
       userShares: userShares.checked,
       featureOffline: featureOffline.checked,
       offlineOpen: offlineOpen.checked,
-      featureDownload: featureDownload.checked,
       sortDefault: sortDefault.value,
       showFolderCount: showFolderCount.checked,
       showFolderDate: showFolderDate.checked,
@@ -155,7 +150,6 @@
       helpEmail: helpEmail.value,
       repeatDefault: repeatDefault.value,
       featureFavorites: featureFavorites.checked,
-      featureFolderDownload: featureFolderDownload.checked,
       transcode: transcode.checked,
       rememberDays: parseInt(rememberDays.value, 10) || 0,
       noticeClosable: noticeClosable.checked,

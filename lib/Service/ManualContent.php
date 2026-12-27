@@ -125,8 +125,6 @@ class ManualContent {
             'favoriten' => $bool(Application::SETTING_FEATURE_FAVORITES, true),
             'offline' => $bool(Application::SETTING_FEATURE_OFFLINE, true),
             'offlineOhnePasswort' => $bool(Application::SETTING_OFFLINE_OPEN, true),
-            'herunterladen' => $bool(Application::SETTING_FEATURE_DOWNLOAD, false),
-            'zip' => $bool(Application::SETTING_FEATURE_FOLDER_DOWNLOAD, false),
             'kommentare' => $comments,
             'bewertung' => $comments && $bool(Application::SETTING_FEATURE_RATING, true),
             'teilen' => $bool(Application::SETTING_USER_SHARES, true),

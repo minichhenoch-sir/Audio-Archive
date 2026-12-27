@@ -93,9 +93,6 @@ class Admin implements ISettings {
                 Application::APP_ID, Application::SETTING_TRANSCODE, false
             ),
             'ffmpegPath' => $this->transcoder->ffmpegPath() ?? '',
-            'featureFolderDownload' => $this->appConfig->getValueBool(
-                Application::APP_ID, Application::SETTING_FEATURE_FOLDER_DOWNLOAD, false
-            ),
             'featureFavorites' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_FEATURE_FAVORITES, true
             ),
@@ -178,9 +175,6 @@ class Admin implements ISettings {
             ),
             'featureOffline' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_FEATURE_OFFLINE, true
-            ),
-            'featureDownload' => $this->appConfig->getValueBool(
-                Application::APP_ID, Application::SETTING_FEATURE_DOWNLOAD, false
             ),
             'offlineOpen' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, true

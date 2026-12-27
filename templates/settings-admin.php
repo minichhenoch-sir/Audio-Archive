@@ -110,6 +110,11 @@ $help = static function (string $anchor) use ($_): void {
 
     <!-- ============ Funktionen ============ -->
     <h3>Funktionen <?php $help('funktionen'); ?></h3>
+    <p class="settings-hint">
+        Ob Aufnahmen und Ordner heruntergeladen werden dürfen, legt jede
+        Freigabe selbst fest (in der App: „Diesen Ordner teilen“ → Tab
+        „Funktionen“). Eigene Dateien kann jeder Nutzer immer herunterladen.
+    </p>
     <p>
         <input type="checkbox" id="aa-feature-favorites" class="checkbox">
         <label for="aa-feature-favorites">Favoriten (Stern) anbieten</label>
@@ -269,24 +274,6 @@ $help = static function (string $anchor) use ($_): void {
         bisher mit dem Passwort des Links bzw. einer PIN für angemeldete Nutzer.
         Hinweis: Wer das Gerät in der Hand hat, kann die gespeicherten Aufnahmen
         dann ohne Passwort anhören.
-    </p>
-    <p>
-        <input type="checkbox" id="aa-feature-download" class="checkbox">
-        <label for="aa-feature-download">Herunterladen als Datei erlauben</label>
-    </p>
-    <p class="settings-hint">
-        Blendet je Aufnahme einen Knopf zum Speichern der Datei ein. Die Datei
-        lässt sich danach frei weitergeben.
-    </p>
-    <p>
-        <input type="checkbox" id="aa-feature-folder-download" class="checkbox">
-        <label for="aa-feature-folder-download">Unterordner als ZIP herunterladen erlauben</label>
-    </p>
-    <p class="settings-hint">
-        Zeigt in jedem Unterordner „Ordner herunterladen (ZIP)“ – mit allen
-        Aufnahmen, Unterordnern und Ordnerbildern. Die oberste Ebene lässt sich
-        nie als Ganzes herunterladen. Freigaben haben dafür einen eigenen
-        Schalter; die eigenen Dateien eines Nutzers gehen immer.
     </p>
     <p>
         <input type="checkbox" id="aa-transcode" class="checkbox">

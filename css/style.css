@@ -1608,8 +1608,98 @@ body.has-bg-image #audioarchive .explorer-row.active {
 }
 
 /* Reihenfolge (ab 1.0.5, Wunsch des Nutzers): Stern, dann Download ganz rechts */
-#audioarchive .explorer-row .row-fav { order: 1; }
-#audioarchive .explorer-row .row-download { order: 2; }
+#audioarchive .explorer-row .row-give { order: 1; }
+#audioarchive .explorer-row .row-fav { order: 2; }
+#audioarchive .explorer-row .row-download { order: 3; }
+
+/* Teilen direkt aus Liste und Baum (ab 1.14.0): blass, bei schon geteilten
+   Ordnern in der Akzentfarbe. Bewusst nicht "share-..." genannt - solche
+   Klassen blenden Werbeblocker aus. */
+#audioarchive .row-give,
+#audioarchive .tree-give {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink-soft);
+  opacity: 0.75;
+  cursor: pointer;
+}
+#audioarchive .tree-give { width: 30px; height: 30px; margin: 0 2px 0 0; }
+#audioarchive .row-give.is-on,
+#audioarchive .tree-give.is-on {
+  color: var(--aa-accent-on-surface, var(--color-accent-deep));
+  opacity: 1;
+}
+#audioarchive .row-give:active,
+#audioarchive .tree-give:active { transform: scale(0.88); }
+#audioarchive.aa-design-nextcloud .row-give,
+#audioarchive.aa-design-nextcloud .tree-give { color: var(--aa-nc-text-soft); }
+#audioarchive.aa-design-nextcloud .row-give.is-on,
+#audioarchive.aa-design-nextcloud .tree-give.is-on { color: var(--aa-nc-primary); }
+/* Mit der Maus: im Baum erst beim Darueberfahren, damit er ruhig bleibt */
+@media (hover: hover) and (pointer: fine) {
+  #audioarchive .tree-give:not(.is-on) { opacity: 0; }
+  #audioarchive .tree-item:hover .tree-give:not(.is-on),
+  #audioarchive .tree-item:focus-within .tree-give:not(.is-on) { opacity: 0.75; }
+}
+/* Auf dem Telefon bleibt der Name wichtiger: Teilen ueber den Knopf im Ordner */
+@media (max-width: 640px) {
+  #audioarchive .explorer-row .row-give { display: none; }
+}
+
+/* Uebersicht "Meine Freigaben" (ab 1.14.0) */
+#audioarchive.aa-uebersicht .search-row,
+#audioarchive.aa-uebersicht .breadcrumb-row,
+#audioarchive.aa-uebersicht .folder-actions,
+#audioarchive.aa-uebersicht .offline-bar,
+#audioarchive.aa-uebersicht .incoming-bar,
+#audioarchive.aa-uebersicht .resume-card,
+#audioarchive.aa-uebersicht #library-status,
+#audioarchive.aa-uebersicht #list-container { display: none !important; }
+#audioarchive .freigaben-tools[hidden],
+#audioarchive .freigaben-filter[hidden] { display: none; }
+#audioarchive .freigaben-tools { margin: 8px 0 12px; }
+#audioarchive .freigaben-filter { background: none; }
+#audioarchive .freigaben-tools .freigaben-search { flex: 1 1 200px; min-width: 0; width: auto; }
+#audioarchive .freigaben-tools .freigaben-sort { flex: 0 1 auto; width: auto; }
+#audioarchive .freigabe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+#audioarchive .freigabe-text { flex: 1 1 260px; min-width: 0; }
+#audioarchive .freigabe-text .panel-hint { margin: 2px 0 0; overflow-wrap: anywhere; }
+#audioarchive .freigabe-feedback:empty { display: none; }
+#audioarchive .freigabe-name {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#audioarchive button.freigabe-name { cursor: pointer; }
+#audioarchive button.freigabe-name:hover { text-decoration: underline; }
+#audioarchive .freigabe-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+#audioarchive .freigabe.is-ended .freigabe-text { opacity: 0.6; }
+#audioarchive.aa-design-nextcloud .freigabe { border-top-color: var(--aa-nc-border); }
 
 #audioarchive .row-download:active {
   transform: scale(0.9);
@@ -2324,10 +2414,10 @@ body.has-bg-image #audioarchive .explorer-row.active {
 }
 
 /* Ordner-Knoepfe nebeneinander; der ZIP-Knopf ist ein Link (ab 0.25.0) */
-#audioarchive .share-btn[hidden] { display: none; }
-#audioarchive a.share-btn { text-decoration: none; }
+#audioarchive .folder-btn[hidden] { display: none; }
+#audioarchive a.folder-btn { text-decoration: none; }
 
-#audioarchive .share-btn {
+#audioarchive .folder-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2342,7 +2432,7 @@ body.has-bg-image #audioarchive .explorer-row.active {
   cursor: pointer;
 }
 
-#audioarchive .share-btn:active { transform: scale(0.96); }
+#audioarchive .folder-btn:active { transform: scale(0.96); }
 
 #audioarchive .share-item {
   padding: 12px 0;
@@ -3003,14 +3093,14 @@ html.aa-standalone:has(.aa-design-nextcloud) {
 }
 
 /* ---------- Freigaben ---------- */
-#audioarchive.aa-design-nextcloud .share-btn {
+#audioarchive.aa-design-nextcloud .folder-btn {
   background: var(--aa-nc-primary-light);
   color: var(--aa-nc-primary-light-text);
   border: none;
   box-shadow: none;
   border-radius: var(--aa-nc-radius);
 }
-#audioarchive.aa-design-nextcloud .share-btn:hover { background: var(--aa-nc-primary-light-hover); }
+#audioarchive.aa-design-nextcloud .folder-btn:hover { background: var(--aa-nc-primary-light-hover); }
 #audioarchive.aa-design-nextcloud .share-item { border-top-color: var(--aa-nc-border); }
 #audioarchive.aa-design-nextcloud .share-item.is-new .share-item-title::after { color: var(--aa-nc-primary); }
 #audioarchive.aa-design-nextcloud .panel-input,

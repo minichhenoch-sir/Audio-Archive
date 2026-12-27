@@ -1083,6 +1083,7 @@
       }
     });
     Tree.init();
+    Shares.init();
     if (resumeApi) resumeApi.show();
     // Sprung aus den persoenlichen Einstellungen: #share=<id> (ab 0.26.0)
     const jump = /^#share=(\d{1,18})$/.exec(location.hash);
@@ -1121,6 +1122,7 @@
   function goTo(newPath, source) {
     if (searchApi && searchApi.active()) searchApi.clear();
     if (favApi && favApi.active()) favApi.close(false);
+    Shares.closeOverview();
     view = { source, path: newPath };
     history.pushState({ view }, '');
     return loadLibrary(newPath, source);
@@ -1410,6 +1412,7 @@
       guard.then((ok) => { if (ok) goTo(target.path, target.source); });
       return;
     }
+    Shares.closeOverview();
     view = target;
     loadLibrary(view.path, view.source);
   });
@@ -1442,7 +1445,7 @@
       if (target.closest('input, textarea, select, [contenteditable="true"], #sidebar, .sidebar-backdrop')) return true;
       if (document.getElementById('audioarchive')?.classList.contains('aa-sidebar-open')) return true;
       // Offene Formulare (Teilen, eigene Darstellung): sonst gingen Eingaben verloren
-      if (mainScreen.querySelector('#share-panel:not([hidden]), #user-settings:not([hidden])')) return true;
+      if (mainScreen.querySelector('#teilen-panel:not([hidden]), #freigaben-panel:not([hidden]), #user-settings:not([hidden])')) return true;
       // Ein Bereich darueber ist selbst nach unten gescrollt: der scrollt zuerst
       for (let n = target; n && n !== mainScreen; n = n.parentElement) {
         if (n.scrollTop > 0) return true;
@@ -2419,10 +2422,10 @@
       currentEntries = tagEntries(data.entries || [], source);
       Incoming.applyLookFor(source);
       Tree.select(source, view.path);
-      Shares.onFolderLoaded();
 
-      // Die vom Administrator freigegebenen Funktionen liefert der Server
-      // zusammen mit der Ordnerliste mit.
+      // Die freigegebenen Funktionen liefert der Server zusammen mit der
+      // Ordnerliste mit. Erst danach die Ordner-Knoepfe (ab 1.14.0): sonst
+      // fehlte "Ordner herunterladen" nach dem Neuladen in einem Unterordner.
       if (data.features) {
         features.offline = data.features.offline !== false;
         features.download = data.features.download === true;
@@ -2430,6 +2433,7 @@
         Player.setTranscode(data.features.transcode === true);
         Player.setComments(data.features.comments === true);
       }
+      Shares.onFolderLoaded();
 
       renderBreadcrumb();
 
@@ -2568,6 +2572,9 @@
             'Ordner als ZIP herunterladen',
           ));
         }
+        // Teilen direkt aus der Zeile (ab 1.14.0), nur auf breiten Bildschirmen
+        const giveBtn = Shares.giveButton(entry.source || view.source, entry.path, 'row-give');
+        if (giveBtn) dirRow.appendChild(giveBtn);
         if (favApi) favApi.decorate(dirRow, entry);
         listContainer.appendChild(dirRow);
         return;
@@ -4109,6 +4116,11 @@
       labelBtn.title = label;
 
       item.append(toggle, labelBtn);
+      // Teilen direkt aus dem Baum (ab 1.14.0)
+      const giveBtn = Shares.giveButton(source, path, 'tree-give', () => {
+        if (isNarrow()) setOpen(false);
+      });
+      if (giveBtn) item.appendChild(giveBtn);
       li.appendChild(item);
       // Fuer die Markierung des Ordners mit der laufenden Aufnahme (ab 1.2.2)
       if (typeof source === 'string' && typeof path === 'string') {
@@ -4133,7 +4145,13 @@
           if (!node.expanded && hasChildren) expand(node);
           return;
         }
-        if (key(view.source, view.path) !== key(source, path)) navigate(path, source);
+        if (key(view.source, view.path) !== key(source, path)) {
+          navigate(path, source);
+        } else {
+          // Derselbe Ordner: Uebersicht bzw. Favoriten verlassen (ab 1.14.0)
+          Shares.closeOverview();
+          if (favApi && favApi.active()) favApi.close(true);
+        }
         if (!node.expanded && hasChildren) expand(node);
       });
 
@@ -4186,8 +4204,12 @@
       node.children.hidden = true;
     }
 
+    // "Meine Freigaben" geoeffnet: statt des Ordners diesen Eintrag markieren
+    let overviewOpen = false;
+
     function markSelected() {
-      nodes.forEach((node, k) => node.item.classList.toggle('is-active', k === selectedKey));
+      const active = overviewOpen ? key('shares', '') : selectedKey;
+      nodes.forEach((node, k) => node.item.classList.toggle('is-active', k === active));
     }
 
     function build() {
@@ -4253,7 +4275,7 @@
       if (AudioArchive.canShare && !offlineMode) {
         const sharesNode = createNode('shares', '', 'Meine Freigaben', true, linkSvg, true, {
           loader: loadShareItems,
-          onSelect: () => {},
+          onSelect: () => Shares.openOverview(),
         });
         treeEl.appendChild(sharesNode.li);
       }
@@ -4269,14 +4291,15 @@
 
     /** Kinder von "Meine Freigaben": eine Zeile je Freigabe. */
     async function loadShareItems(node) {
-      const shares = await Shares.fetchOwn();
+      // Nach Namen, Abgelaufenes ans Ende (ab 1.14.0; vorher nach Anlagedatum)
+      const shares = Shares.sortShares(await Shares.fetchOwn(), 'name');
       node.children.innerHTML = '';
       if (shares.length === 0) {
         node.children.innerHTML = '<li class="tree-status">Noch keine Freigaben</li>';
         return;
       }
       shares.forEach((share) => {
-        const label = share.settings.title || share.folderName || share.path || 'Freigabe';
+        const label = Shares.nameOf(share);
         const child = createNode('share', String(share.id), label, false,
           share.kind === 'internal' ? peopleSvg : linkSvg, false, {
           onSelect: () => Shares.openFromList(share),
@@ -4313,6 +4336,12 @@
           text.textContent = label;
           text.parentNode.title = label;
         });
+      },
+
+      /** Uebersicht "Meine Freigaben" offen? Dann diesen Eintrag markieren (ab 1.14.0). */
+      setOverview(open) {
+        overviewOpen = open;
+        markSelected();
       },
 
       /** "Meine Freigaben" neu laden (nach Anlegen/Loeschen). */
@@ -4418,13 +4447,14 @@
   const Shares = (() => {
     const enabled = AudioArchive.canShare && !AudioArchive.isPublic();
     const actions = document.getElementById('folder-actions');
-    const shareBtn = document.getElementById('share-btn');
+    const shareBtn = document.getElementById('folder-teilen-btn');
     const zipBtn = document.getElementById('zip-btn');
-    const panel = document.getElementById('share-panel');
+    const panel = document.getElementById('teilen-panel');
 
     // Nach dem Oeffnen aus "Meine Freigaben": diese Freigabe in der Liste hervorheben,
     // sobald ihr Ordner geladen ist
     let pendingShareId = null;
+    let pendingEdit = false; // danach gleich das Formular (Uebersicht, ab 1.14.0)
     let current = []; // Freigaben des geoeffneten Ordners
 
     function folderName() {
@@ -4452,7 +4482,305 @@
 
     async function fetchOwn() {
       const data = await request(sharesUrl(''));
-      return data.shares || [];
+      const list = data.shares || [];
+      sharedKeys = new Set(list.filter((s) => !s.expired && !s.missing).map((s) => {
+        const t = targetOf(s);
+        return t.source + '|' + t.path;
+      }));
+      markShared();
+      return list;
+    }
+
+    // ---------- Teilen-Symbol in Liste und Baum (ab 1.14.0) ----------
+    let sharedKeys = new Set();
+    let openSeq = 0;
+    const giveSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
+      + '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>'
+      + '<line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>';
+
+    /** Wo die App den Ordner einer Freigabe oeffnet. */
+    function targetOf(share) {
+      // Weitergeteilt (ab 0.26.0): der Ordner liegt unter "Mit mir geteilt"
+      if (share.via) return { source: 'in:' + share.via.id, path: share.via.path };
+      const source = share.source === 'home' || AudioArchive.isExtra(share.source) ? share.source : 'shared';
+      return { source, path: share.path };
+    }
+
+    /**
+     * Darf dieser Ordner geteilt werden? Die eigenen Dateien als Ganzes
+     * nicht; mit mir geteilte Ordner nur, wenn die Freigabe Weiterteilen
+     * erlaubt (ab 0.26.0). Dieselben Regeln prueft der Server.
+     */
+    function canGive(source, path) {
+      if (!enabled || offlineMode) return false;
+      if (source === 'home') return path !== '';
+      if (AudioArchive.isIncoming(source)) {
+        const incoming = Incoming.get(source);
+        return !!incoming && incoming.allowReshare === true;
+      }
+      return source === 'shared' || AudioArchive.isExtra(source);
+    }
+
+    function styleGive(btn) {
+      const on = sharedKeys.has(btn.dataset.giveSource + '|' + btn.dataset.givePath);
+      const text = on ? 'Geteilt – Freigaben ansehen' : 'Ordner teilen';
+      btn.classList.toggle('is-on', on);
+      btn.title = text;
+      btn.setAttribute('aria-label', text);
+    }
+
+    function markShared() {
+      document.querySelectorAll('#audioarchive [data-give-path]').forEach(styleGive);
+    }
+
+    /** Knopf fuer eine Zeile oder einen Baum-Eintrag; null, wenn Teilen dort nicht geht. */
+    function giveButton(source, path, className, before) {
+      if (!canGive(source, path)) return null;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = className;
+      btn.dataset.giveSource = source;
+      btn.dataset.givePath = path;
+      btn.innerHTML = giveSvg;
+      styleGive(btn);
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (before) before();
+        openFolderShares(source, path);
+      });
+      // Die Zeile reagiert selbst auf Enter/Leertaste
+      btn.addEventListener('keydown', (ev) => ev.stopPropagation());
+      return btn;
+    }
+
+    /** Ordner oeffnen und seine Freigaben zeigen. */
+    async function openFolderShares(source, path, shareId = 0, edit = false) {
+      const my = ++openSeq;
+      pendingShareId = shareId;
+      pendingEdit = edit;
+      if (view.source === source && view.path === path
+        && !(searchApi && searchApi.active()) && !(favApi && favApi.active())) {
+        closeOverview();
+        showPending();
+        return;
+      }
+      await navigate(path, source);
+      // Wechsel abgebrochen oder Ordner nicht erreichbar: nicht spaeter aufgehen
+      if (my === openSeq) pendingShareId = null;
+    }
+
+    function showPending() {
+      if (pendingShareId === null) return false;
+      const id = pendingShareId;
+      const edit = pendingEdit;
+      pendingShareId = null;
+      pendingEdit = false;
+      openList(id).then(() => {
+        const share = edit ? current.find((s) => s.id === id) : null;
+        if (share && !panel.hidden) openForm(share, share.kind);
+      });
+      return true;
+    }
+
+    // ---------- Uebersicht "Meine Freigaben" (ab 1.14.0) ----------
+    const overview = document.getElementById('freigaben-panel');
+    const OVERVIEW_SORT_KEY = 'aa-freigaben-sort';
+
+    function nameOf(share) {
+      return share.settings.title || share.folderName || share.path || 'Freigabe';
+    }
+
+    function sortShares(list, mode) {
+      const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'de', { numeric: true, sensitivity: 'base' });
+      const inactive = (s) => (s.expired || s.missing ? 1 : 0);
+      const compare = {
+        name: byName,
+        newest: (a, b) => (b.created || 0) - (a.created || 0) || byName(a, b),
+        // Was zuerst ablaeuft, steht oben; unbegrenzte danach
+        expires: (a, b) => (a.expires || '9999').localeCompare(b.expires || '9999') || byName(a, b),
+      }[mode] || byName;
+      return list.slice().sort((a, b) => inactive(a) - inactive(b) || compare(a, b));
+    }
+
+    function closeOverview() {
+      if (!overview || overview.hidden) return;
+      overview.hidden = true;
+      overview.textContent = '';
+      document.getElementById('audioarchive').classList.remove('aa-uebersicht');
+      Tree.setOverview(false);
+    }
+
+    /** Loeschen mit Rueckfrage; true, wenn geloescht. */
+    async function removeShare(share) {
+      const consequence = share.kind === 'internal'
+        ? 'Die Personen sehen den Ordner danach nicht mehr.'
+        : 'Der Link funktioniert danach nicht mehr.';
+      if (!window.confirm('„' + nameOf(share) + '“ löschen? ' + consequence)) return false;
+      await request(AudioArchive.api('shares/' + share.id + '/delete'), { method: 'POST' });
+      return true;
+    }
+
+    async function openOverview() {
+      if (!enabled || !overview) return;
+      // Offenes Formular mit Aenderungen: erst nachfragen
+      const guard = shareGuard ? shareGuard('shares', '') : null;
+      if (guard && !(await guard)) return;
+      close();
+      if (searchApi && searchApi.active()) searchApi.clear();
+      if (favApi && favApi.active()) favApi.close(true);
+      document.getElementById('audioarchive').classList.add('aa-uebersicht');
+      overview.hidden = false;
+      overview.textContent = '';
+      Tree.setOverview(true);
+
+      const title = el('h2', 'panel-title', 'Meine Freigaben');
+      const status = el('p', 'panel-hint', 'Freigaben werden geladen …');
+      overview.append(title, status);
+      let shares;
+      try {
+        shares = await fetchOwn();
+      } catch (err) {
+        status.textContent = err.message;
+        overview.appendChild(button('Schließen', '', closeOverview));
+        return;
+      }
+      if (overview.hidden) return;
+
+      const isLink = (s) => s.kind !== 'internal';
+      const FILTERS = [
+        ['all', 'Alle', () => true],
+        ['links', 'Links', isLink],
+        ['people', 'Personen', (s) => !isLink(s)],
+        ['ended', 'Abgelaufen', (s) => s.expired || s.missing],
+      ];
+      let filter = 'all';
+      let sort = 'name';
+      try {
+        const saved = localStorage.getItem(OVERVIEW_SORT_KEY);
+        if (['name', 'newest', 'expires'].includes(saved)) sort = saved;
+      } catch (e) { /* nicht kritisch */ }
+
+      const tools = el('div', 'panel-row freigaben-tools');
+      const search = el('input', 'panel-input freigaben-search');
+      search.type = 'search';
+      search.placeholder = 'Name, Ordner oder Person suchen …';
+      search.setAttribute('aria-label', 'Freigaben durchsuchen');
+      const sortSelectEl = el('select', 'panel-input freigaben-sort');
+      sortSelectEl.setAttribute('aria-label', 'Sortierung');
+      [['name', 'Name (A–Z)'], ['newest', 'Neueste zuerst'], ['expires', 'Ablaufdatum']].forEach(([v, label]) => {
+        const o = el('option', '', label);
+        o.value = v;
+        sortSelectEl.appendChild(o);
+      });
+      sortSelectEl.value = sort;
+      tools.append(search, sortSelectEl);
+      const tabs = el('div', 'panel-tabs freigaben-filter');
+      const listEl = el('div', 'freigaben-list');
+      overview.append(tabs, tools, listEl);
+
+      const whereOf = (share) => {
+        const t = targetOf(share);
+        return sourceLabel(t.source) + (t.path ? ' › ' + t.path.split('/').join(' › ') : '');
+      };
+
+      function renderTabs() {
+        tabs.textContent = '';
+        FILTERS.forEach(([id, label, test]) => {
+          const count = shares.filter(test).length;
+          if (id === 'ended' && count === 0) {
+            if (filter === 'ended') filter = 'all';
+            return;
+          }
+          const t = el('button', 'panel-tab', label + ' (' + count + ')');
+          t.type = 'button';
+          t.dataset.filter = id;
+          t.setAttribute('aria-pressed', 'false');
+          t.addEventListener('click', () => {
+            filter = id;
+            render();
+          });
+          tabs.appendChild(t);
+        });
+      }
+
+      function render() {
+        renderTabs();
+        tabs.querySelectorAll('.panel-tab').forEach((t) => {
+          t.classList.toggle('is-active', t.dataset.filter === filter);
+          t.setAttribute('aria-pressed', t.dataset.filter === filter ? 'true' : 'false');
+        });
+        tools.hidden = shares.length === 0;
+        tabs.hidden = shares.length === 0;
+        const q = search.value.trim().toLowerCase();
+        const test = FILTERS.find((f) => f[0] === filter)[2];
+        const hits = sortShares(shares.filter((s) => test(s)
+          && (nameOf(s) + ' ' + whereOf(s) + ' ' + describe(s) + ' ' + (s.slug || '')).toLowerCase().includes(q)), sort);
+        listEl.textContent = '';
+        status.hidden = hits.length > 0;
+        if (shares.length === 0) {
+          status.textContent = 'Noch keine Freigaben. Einen Ordner öffnen und auf „Diesen Ordner teilen“ tippen.';
+        } else if (hits.length === 0) {
+          status.textContent = 'Keine passende Freigabe gefunden.';
+        }
+        hits.forEach((share) => listEl.appendChild(renderRow(share)));
+      }
+
+      function renderRow(share) {
+        const row = el('div', 'freigabe' + (share.expired || share.missing ? ' is-ended' : ''));
+        const text = el('div', 'freigabe-text');
+        const name = el(share.missing ? 'span' : 'button', 'freigabe-name', nameOf(share));
+        if (!share.missing) {
+          name.type = 'button';
+          name.title = 'Ordner öffnen';
+          name.addEventListener('click', () => openFromList(share));
+        }
+        text.append(name, el('p', 'panel-hint', whereOf(share)), el('p', 'panel-hint', describe(share)));
+        const feedback = el('p', 'panel-hint freigabe-feedback');
+        feedback.setAttribute('role', 'status');
+        text.appendChild(feedback);
+        const actions = el('div', 'freigabe-actions');
+        if (isLink(share) && !share.expired && !share.missing) {
+          actions.appendChild(button('Link kopieren', '', async () => {
+            try {
+              await navigator.clipboard.writeText(share.url);
+              feedback.textContent = 'Link kopiert.';
+            } catch (err) {
+              feedback.textContent = share.url;
+            }
+          }));
+        }
+        if (!share.missing) actions.appendChild(button('Bearbeiten', '', () => openFromList(share, true)));
+        actions.appendChild(button('Löschen', 'panel-button--danger', async () => {
+          try {
+            if (!(await removeShare(share))) return;
+            shares = shares.filter((s) => s.id !== share.id);
+            render();
+            sharesChanged();
+          } catch (err) {
+            feedback.textContent = err.message;
+          }
+        }));
+        row.append(text, actions);
+        return row;
+      }
+
+      search.addEventListener('input', render);
+      sortSelectEl.addEventListener('change', () => {
+        sort = sortSelectEl.value;
+        try { localStorage.setItem(OVERVIEW_SORT_KEY, sort); } catch (e) { /* nicht kritisch */ }
+        render();
+      });
+      const row = el('div', 'panel-row panel-actions');
+      row.appendChild(button('Schließen', '', closeOverview));
+      overview.appendChild(row);
+      render();
+      overview.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Nach Anlegen, Aendern oder Loeschen: Baum und Symbole auffrischen. */
+    function sharesChanged() {
+      Tree.refreshShares();
+      fetchOwn().catch(() => null);
     }
 
     async function fetchForFolder() {
@@ -4705,14 +5033,9 @@
       }
       row.append(
         button('Löschen', 'panel-button--danger', async () => {
-          const name = share.settings.title || share.folderName || 'diese Freigabe';
-          const consequence = share.kind === 'internal'
-            ? 'Die Personen sehen den Ordner danach nicht mehr.'
-            : 'Der Link funktioniert danach nicht mehr.';
-          if (!window.confirm('„' + name + '“ löschen? ' + consequence)) return;
           try {
-            await request(AudioArchive.api('shares/' + share.id + '/delete'), { method: 'POST' });
-            Tree.refreshShares();
+            if (!(await removeShare(share))) return;
+            sharesChanged();
             openList();
           } catch (err) {
             feedback.textContent = err.message;
@@ -6098,7 +6421,7 @@
               body: JSON.stringify(body),
             });
           }
-          Tree.refreshShares();
+          sharesChanged();
           openList(data.share ? data.share.id : null);
           return true;
         } catch (err) {
@@ -6171,8 +6494,31 @@
       });
     }
 
+    /** Aus "Meine Freigaben": zum Ordner wechseln und die Freigaben dort zeigen. */
+    function openFromList(share, edit = false) {
+      if (share.missing) {
+        window.alert(share.via
+          ? 'Diese Freigabe gilt nicht mehr: Der Ordner ist nicht mehr mit dir geteilt oder Weiterteilen ist nicht mehr erlaubt. Du kannst sie unter „Meine Freigaben“ löschen.'
+          : 'Der Ordner dieser Freigabe existiert nicht mehr. Du kannst sie unter „Meine Freigaben“ löschen.');
+        return;
+      }
+      const target = targetOf(share);
+      openFolderShares(target.source, target.path, share.id, edit);
+    }
+
     return {
       fetchOwn,
+      nameOf,
+      sortShares,
+      giveButton,
+      openOverview,
+      closeOverview,
+      openFromList,
+
+      /** Beim Start: welche Ordner sind schon geteilt? (Symbole in Liste und Baum) */
+      init() {
+        if (enabled && !offlineMode) fetchOwn().catch(() => null);
+      },
 
       /** Nach jedem Ordnerwechsel: Knopf zeigen/verbergen, Panel schliessen. */
       onFolderLoaded() {
@@ -6186,53 +6532,23 @@
           actions.hidden = !zipOk;
           return;
         }
-        // Die eigenen Dateien als Ganzes lassen sich nicht teilen, mit mir
-        // geteilte Ordner nicht weiterteilen
-        // Ab 0.26.0: mit mir geteilte Ordner, wenn die Freigabe Weiterteilen erlaubt
-        const incoming = Incoming.get(view.source);
-        const shareable = !offlineMode && !(view.source === 'home' && view.path === '')
-          && (!AudioArchive.isIncoming(view.source) || (incoming !== null && incoming.allowReshare === true));
+        const shareable = canGive(view.source, view.path);
         shareBtn.hidden = !shareable;
         actions.hidden = !shareable && !zipOk;
 
-        if (pendingShareId !== null) {
-          const id = pendingShareId;
-          pendingShareId = null;
-          // Ab 1.6.0 nur die Liste mit dieser Freigabe hervorgehoben, nicht
-          // gleich das Formular - bearbeitet wird ueber "Bearbeiten"
-          openList(id);
-          return;
-        }
+        // Ab 1.6.0 nur die Liste mit dieser Freigabe hervorgehoben, nicht
+        // gleich das Formular - bearbeitet wird ueber "Bearbeiten"
+        if (showPending()) return;
         // Formular bleibt offen, solange man im geteilten Ordner bleibt (ab 1.5.0)
         if (formState && inScope(view.source, view.path)) return;
         close();
-      },
-
-      /** Aus "Meine Freigaben": zum Ordner wechseln und die Freigaben dort zeigen. */
-      openFromList(share) {
-        // Weitergeteilt (ab 0.26.0): der Ordner liegt unter "Mit mir geteilt"
-        const source = share.via ? 'in:' + share.via.id
-          : (share.source === 'home' ? 'home' : (AudioArchive.isExtra(share.source) ? share.source : 'shared'));
-        const path = share.via ? share.via.path : share.path;
-        if (share.missing) {
-          window.alert(share.via
-            ? 'Diese Freigabe gilt nicht mehr: Der Ordner ist nicht mehr mit dir geteilt oder Weiterteilen ist nicht mehr erlaubt. Du kannst sie unter Einstellungen → Persönlich → Audio Archive löschen.'
-            : 'Der Ordner dieser Freigabe existiert nicht mehr. Du kannst sie unter Einstellungen → Persönlich → Audio Archive löschen.');
-          return;
-        }
-        pendingShareId = share.id;
-        if (view.source === source && view.path === path) {
-          Shares.onFolderLoaded();
-        } else {
-          navigate(path, source);
-        }
       },
 
       /** Sprung aus den persoenlichen Einstellungen (#share=<id>, ab 0.26.0). */
       async openById(id) {
         try {
           const share = (await fetchOwn()).find((s) => s.id === id);
-          if (share) this.openFromList(share);
+          if (share) openFromList(share);
         } catch (err) {
           // nicht erreichbar: dann eben die normale Ansicht
         }
