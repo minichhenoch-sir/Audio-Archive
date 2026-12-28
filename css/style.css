@@ -4145,6 +4145,29 @@ body > .aa-comment-notice {
   opacity: 0.55;
 }
 
+/* Sortieren und relative Hoerzeit (ab 1.16.0): drei Spalten, auf schmalen
+   Bildschirmen stattdessen eine Zeile unter dem Namen */
+#audioarchive .stats-sort { align-items: center; margin: 4px 0 6px; }
+#audioarchive .stats-sort .panel-hint { margin: 0; }
+#audioarchive .aa-table .stats-rel-line { display: none; }
+#audioarchive .stats-items th { white-space: nowrap; }
+@media (max-width: 700px) {
+  #audioarchive .stats-items .stats-rel { display: none; }
+  #audioarchive .aa-table .stats-rel-line { display: block; }
+}
+
+/* Ordner im Ordnerbaum ein-/ausblenden (ab 1.16.0) */
+#audioarchive .us-folder-tree,
+#audioarchive .us-folder-tree ul { list-style: none; margin: 0; padding: 0; }
+#audioarchive .us-folder-tree { max-height: 340px; overflow-y: auto; margin: 6px 0 10px; }
+#audioarchive .us-folder-tree ul { padding-left: 20px; }
+#audioarchive .us-folder-row { display: flex; align-items: center; gap: 2px; min-height: 36px; }
+#audioarchive .us-folder-row label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; cursor: pointer; }
+#audioarchive .us-folder-row label span { overflow-wrap: anywhere; }
+#audioarchive .us-folder-row input { flex: none; margin: 0; accent-color: var(--color-accent); }
+#audioarchive .us-folder-tree .is-off > .us-folder-row label span { color: var(--color-ink-soft); }
+#audioarchive.aa-design-nextcloud .us-folder-row input { accent-color: var(--aa-nc-primary); }
+
 /* Statistik als Liniendiagramme in der Freigabeliste (ab 1.8.0) */
 #audioarchive .share-item-tabs { margin: 4px 0 8px; }
 #audioarchive .stats-controls .panel-input { width: auto; flex: 0 1 auto; }
@@ -4273,22 +4296,28 @@ body > .aa-comment-notice {
   gap: 8px;
   width: max-content;
   box-sizing: border-box;
-  padding: 0 12px 0 2px;
+  padding: 0 12px 0 8px;
   border-radius: calc(10px * var(--aa-rf, 1));
-  background: var(--color-accent, #b9793f);
-  color: var(--aa-on-accent, #2a1a0e);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  /* Ruhig (ab 1.16.0, Wunsch von Henoch): Flaeche des Baums mit feinem
+     Rand statt Akzentfarbe und Schatten */
+  background: var(--aa-surface-press, rgba(255, 250, 242, 0.95));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.38);
   font-size: calc(0.9 * var(--aa-rem));
-  font-weight: 600;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-#audioarchive .baum-name .tree-icon,
-#audioarchive .baum-name .tree-give { color: inherit !important; opacity: 1 !important; margin: 0; }
+#audioarchive .baum-name .tree-give { opacity: 1 !important; margin: 0; }
+#audioarchive .baum-name.is-active { font-weight: 600; color: var(--aa-accent-on-surface, var(--color-accent-deep)); }
 #audioarchive.aa-design-nextcloud .baum-name {
   border-radius: var(--aa-nc-radius);
-  background: var(--aa-nc-primary);
-  color: var(--aa-nc-primary-text, #fff);
+  background: var(--aa-nc-bg);
+  color: var(--color-main-text, #222);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--color-border-dark, #d0d0d0);
 }
 #audioarchive .baum-name[hidden] { display: none; }
 #audioarchive.aa-width-dragging,

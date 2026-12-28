@@ -25,7 +25,7 @@ including listeners without a Nextcloud account.
 - Personal accounts for links as an alternative to one shared password
   (CSV/spreadsheet import, invitation and password reset by e-mail)
 - Statistics per share as line charts (time of day, weekdays, weeks, months)
-  and per recording; only sums without reference to persons, offline
+  and per recording (sortable, with relative listening time); only sums without reference to persons, offline
   listening included, can be switched off per share
 - Comments and ratings per recording, overview and Excel export
 - Own colours, background image and cover images, or Nextcloud's look;

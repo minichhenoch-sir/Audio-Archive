@@ -157,6 +157,39 @@ class Application extends App implements IBootstrap {
     /** JSON-Liste der Nutzer-Freigaben, bei denen der Empfaenger sein
      *  EIGENES Design statt dem der Freigabe sehen will. */
     public const USER_INCOMING_OWN_DESIGN = 'incoming_own_design';
+    /** JSON-Liste ausgeblendeter Ordner "quelle|pfad", nur Ordnerbaum (ab 1.16.0). */
+    public const USER_HIDDEN_FOLDERS = 'hidden_folders';
+    public const MAX_HIDDEN_FOLDERS = 1000;
+
+    /**
+     * Ausgeblendete Ordner bereinigen: nur Eintraege "quelle|pfad", ohne
+     * Dopplungen und ohne Ordner, deren Oberordner schon ausgeblendet ist.
+     *
+     * @return list<string>
+     */
+    public static function normalizeHiddenFolders(mixed $value): array {
+        $keys = [];
+        foreach (is_array($value) ? $value : [] as $key) {
+            if (is_string($key) && mb_strlen($key) <= 1100 && mb_check_encoding($key, 'UTF-8')
+                && preg_match('/^(home|shared|incoming|src:\d{1,18}|in:\d{1,18})\|/', $key)) {
+                $keys[$key] = true;
+            }
+        }
+        $out = [];
+        foreach (array_keys($keys) as $key) {
+            $key = (string)$key;
+            [$source, $path] = explode('|', $key, 2);
+            $covered = $path !== '' && isset($keys[$source . '|']);
+            for ($p = strrpos($path, '/'); !$covered && $p !== false; $p = strrpos($path, '/')) {
+                $path = substr($path, 0, $p);
+                $covered = isset($keys[$source . '|' . $path]);
+            }
+            if (!$covered) {
+                $out[] = $key;
+            }
+        }
+        return array_slice($out, 0, self::MAX_HIDDEN_FOLDERS);
+    }
 
     /**
      * Arten von Freigaben (Spalte 'kind', ab 0.13):

@@ -150,7 +150,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <a href="#darstellung">Darstellung</a>. Dein Gerät merkt sich die Breite. Auf Handy und Tablet nutzt die Liste
   ohnehin die ganze Bildschirmbreite.</p>
   <p>Auch der <strong>Ordnerbaum</strong> links lässt sich am Computer an seinem rechten Rand breiter ziehen (Doppelklick =
-  Standardbreite). Ist ein Ordnername dort abgeschnitten, wird er beim Darüberfahren hervorgehoben und ganz angezeigt.</p>
+  Standardbreite). Ist ein Ordnername dort abgeschnitten, wird er beim Darüberfahren ganz angezeigt.</p>
+  <p>Brauchst du manche Ordner nicht, kannst du sie im Ordnerbaum <strong>ausblenden</strong> – in der
+  <a href="#darstellung">Darstellung</a> unter „Ordner im Ordnerbaum“.</p>
   <h3>Weiterhören</h3>
   <p>Hast du eine Aufnahme nicht zu Ende gehört, erscheint beim nächsten Öffnen über der Liste
   die Karte <strong>„Weiterhören“</strong> mit der Stelle, an der du aufgehört hast.</p>
@@ -316,6 +318,15 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   Zeitraum (Gesamt, letzte 4 Wochen, 3 oder 12 Monate, ein bestimmter Monat) und ob Hörzeit oder Wiedergaben
   gezeigt werden; mit dem Finger oder der Maus auf einem Diagramm erscheint der genaue Wert. „Als CSV herunterladen“
   und „Zurücksetzen“ stehen darunter.</p>
+  <p>Die Aufnahmen lassen sich <strong>sortieren</strong> (Hörzeit, Wiedergaben, Ø gehört, × Länge, Länge oder Name); der
+  Pfeil daneben dreht die Reihenfolge um. Die <strong>relative Hörzeit</strong> steht in drei Werten dabei. Beispiel: Eine
+  Aufnahme dauert 60 Minuten, wurde 2-mal abgespielt und zusammen 90 Minuten gehört.</p>
+  <ul>
+    <li><strong>Ø gehört: 75&nbsp;%</strong> – so viel wird je Wiedergabe im Schnitt gehört,</li>
+    <li><strong>× Länge: 1,5&nbsp;×</strong> – die gesamte Hörzeit entspricht anderthalbmal der Aufnahme,</li>
+    <li><strong>Anteil</strong> – wie viel der Hörzeit aller Aufnahmen auf diese entfällt.</li>
+  </ul>
+  <p>Ein „–“ steht dort, wo die Länge noch nicht bekannt ist oder die Datei nicht mehr da ist.</p>
   <p>Im Bearbeiten-Formular schaltest du im Tab <strong>„Statistik“</strong> das Zählen an oder aus und wählst, welche
   Diagramme erscheinen. Es sind nur <strong>Summen ohne Personenbezug</strong>: Niemand sieht, wer was gehört hat,
   auch nicht bei persönlichen Konten. Offline Gehörtes zählt mit, sobald das Gerät wieder online ist. Eine Wiedergabe
@@ -415,6 +426,9 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
     <li><strong>Breite</strong> der Liste und der Player-Leiste mit einem Schieberegler (ganz rechts = volle Breite,
       „Standard“ = 640&nbsp;px); wird sofort gespeichert und gilt für dieses Gerät, siehe <a href="#finden">Breite der Liste</a>,</li>
     <li><strong>Funktionen:</strong> Favoriten, Kommentare und Bewertung ein- oder ausblenden, Wiederholen-Vorgabe,</li>
+    <li><strong>Ordner im Ordnerbaum:</strong> Häkchen entfernen, und der Ordner erscheint samt Unterordnern nicht mehr links im
+      Baum; der Pfeil klappt Unterordner auf. In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst –
+      auch ein ausgeblendeter Ordner, der umbenannt oder verschoben wurde,</li>
     <li><strong>Texte für „Meine Dateien“:</strong> eigener Titel, Zusatzzeile und Text über deinen eigenen Dateien
       (ohne Eintrag: Titel „Meine Dateien“, keine Zusatzzeile, kein Text). Über geteilten Ordnern stehen
       die Texte, die beim Teilen festgelegt wurden,</li>

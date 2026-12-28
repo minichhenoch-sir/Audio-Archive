@@ -2786,3 +2786,26 @@ den Eintrag verlängert und sich wie er verhält (Klick, Teilen-Symbol am Ende).
 Geprüft in der Test-Nextcloud 34.0.3 (Playwright, 390/1300 px): Notiz anlegen,
 ändern, leeren, suchen; unsichtbar für Empfänger, zweiten Administrator,
 Link-Seite und Handy-Schnittstelle; Ziehen, Merken, Zurücksetzen, ganze Namen.
+
+## 1.16.0: Statistik sortieren, relative Hörzeit, Ordner ausblenden
+
+Wünsche von Henoch (28.12.2026), Einzelheiten per Rückfrage geklärt.
+
+- **Statistik, Liste „Je Aufnahme“:** Auswahl „Sortieren nach“ mit Pfeil für
+  die Richtung (`sortItems()`), Unbekanntes steht immer am Ende. Solange nach
+  Hörzeit oder Wiedergaben sortiert ist, folgt die Liste der Auswahl oben.
+- **Relative Hörzeit** (`relative()`): Ø gehört = Hörzeit ÷ (Wiedergaben ×
+  Länge), höchstens 100 %; × Länge = Hörzeit ÷ Länge; Anteil an der Hörzeit
+  aller Aufnahmen im Zeitraum. Ab 700 px drei Spalten, darunter eine Zeile
+  unter dem Namen. Auch in der CSV (neue Spalten hinten, Reihenfolge wie
+  angezeigt).
+- **Länge:** `StatsController::withDurations()` ergänzt `duration` je Aufnahme
+  aus der Angaben-Tabelle, je Ordner eine Abfrage, höchstens rund 3 Sekunden;
+  was fehlt, kommt beim nächsten Öffnen. Gezählt wird unverändert.
+- **Ordner im Ordnerbaum:** Nutzerwert `hidden_folders`, JSON-Liste
+  „quelle|pfad“ (auch `incoming|` für den ganzen Bereich). Gespeichert wird nur
+  Ausgeblendetes, deshalb erscheinen neue Ordner von selbst. Wirkt nur im Baum
+  (`isHidden()`), nicht in Liste, Suche und Favoriten; keine Zugriffssperre.
+  Umbenannte Ordner erscheinen wieder.
+- **Lange Ordnernamen:** `.baum-name` in der Fläche des Baums mit feinem Rand
+  statt Akzentfarbe und Schatten.

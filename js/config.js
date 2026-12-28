@@ -23,6 +23,15 @@ const AudioArchive = (() => {
     style: (window.AAStyle && el.dataset.style) ? window.AAStyle.parse(el.dataset.style) : null,
     adminStyleOffered: el.dataset.adminStyleOffered === '1',
     userSettings: el.dataset.userSettings === '1',
+    // Im Ordnerbaum ausgeblendete Ordner, je "quelle|pfad" (ab 1.16.0)
+    hiddenFolders: (() => {
+      try {
+        const list = JSON.parse(el.dataset.hiddenFolders || '[]');
+        return new Set(Array.isArray(list) ? list : []);
+      } catch (e) {
+        return new Set();
+      }
+    })(),
     loggedIn: el.dataset.loggedIn === '1',
     hasShared: el.dataset.hasShared === '1',
     canShare: el.dataset.canShare === '1',

@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.16.0 – 2026-12-28
+
+### Added
+- Statistics: sort the recordings by listening time, plays, average share
+  heard, listening time relative to the length, length or name, in both
+  directions
+- Statistics: relative listening time per recording – average share heard per
+  play, listening time relative to the length, share of the total. Also in the
+  CSV file
+- Every user can hide folders and subfolders in the folder tree
+  ("Darstellung" → "Ordner im Ordnerbaum"). They stay available in the list
+  and in the search; new folders appear by themselves
+
+### Changed
+- Long folder names in the tree are shown in full on a calm background with a
+  thin border instead of the accent colour
+
 ## 1.15.0 – 2026-12-27
 
 ### Added

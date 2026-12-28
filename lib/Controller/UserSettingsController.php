@@ -77,6 +77,9 @@ class UserSettingsController extends Controller {
             'rating' => $this->config->getUserValue($uid, Application::APP_ID, Application::USER_RATING, '1') !== '0',
             'commentsOffered' => $this->appConfig->getValueBool(Application::APP_ID, Application::SETTING_FEATURE_COMMENTS, false),
             'ratingOffered' => $this->appConfig->getValueBool(Application::APP_ID, Application::SETTING_FEATURE_RATING, true),
+            // Im Ordnerbaum ausgeblendete Ordner (ab 1.16.0)
+            'hiddenFolders' => Application::normalizeHiddenFolders(json_decode(
+                $this->config->getUserValue($uid, Application::APP_ID, Application::USER_HIDDEN_FOLDERS, '[]'), true)),
             // Text ueber den Aufnahmen (ab 0.31.0): eigener und der der Verwaltung (als Platzhalter)
             'notice' => $this->config->getUserValue($uid, Application::APP_ID, Application::USER_NOTICE, ''),
             'adminNotice' => Application::noticeEnabled($this->appConfig)
@@ -94,13 +97,24 @@ class UserSettingsController extends Controller {
     public function set(string $design = '', ?string $title = null, ?string $subtitle = null,
         ?string $themeAccent = null, ?string $themeBar = null, ?string $themeBase = null,
         ?array $style = null, ?bool $favorites = null, ?string $repeatDefault = null,
-        ?bool $comments = null, ?bool $rating = null, ?string $notice = null): DataResponse {
+        ?bool $comments = null, ?bool $rating = null, ?string $notice = null,
+        ?array $hiddenFolders = null): DataResponse {
         $uid = $this->uid();
         if ($uid === null) {
             return new DataResponse(['error' => 'not_authenticated'], Http::STATUS_UNAUTHORIZED);
         }
         if ($favorites !== null) {
             $this->config->setUserValue($uid, Application::APP_ID, Application::USER_FAVORITES, $favorites ? '1' : '0');
+        }
+        if ($hiddenFolders !== null) {
+            // Im Ordnerbaum ausgeblendete Ordner (ab 1.16.0) - nur Anzeige
+            $hidden = Application::normalizeHiddenFolders($hiddenFolders);
+            if ($hidden !== []) {
+                $this->config->setUserValue($uid, Application::APP_ID, Application::USER_HIDDEN_FOLDERS,
+                    (string)json_encode($hidden, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            } else {
+                $this->config->deleteUserValue($uid, Application::APP_ID, Application::USER_HIDDEN_FOLDERS);
+            }
         }
         if ($notice !== null) {
             // Formatierter Text (ab 0.37.0, Vikunja #49) - bereinigt

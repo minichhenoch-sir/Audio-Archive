@@ -4054,6 +4054,8 @@
     let incomingReady = Promise.resolve();
 
     const key = (source, path) => source + '|' + path;
+    // Vom Nutzer ausgeblendet (ab 1.16.0) - gilt nur hier im Baum
+    const isHidden = (source, path) => AudioArchive.hiddenFolders.has(key(source, path));
 
     const folderSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
     const homeSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3z"/></svg>';
@@ -4183,7 +4185,7 @@
         return;
       }
       try {
-        const dirs = await fetchChildren(node.source, node.path);
+        const dirs = (await fetchChildren(node.source, node.path)).filter((d) => !isHidden(node.source, d.path));
         seedNames(dirs.map((d) => ({ type: 'dir', name: d.name, path: d.path })), node.source);
         node.children.innerHTML = '';
         dirs.forEach((dir) => {
@@ -4212,10 +4214,8 @@
       nodes.forEach((node, k) => node.item.classList.toggle('is-active', k === active));
     }
 
-    function build() {
-      treeEl.innerHTML = '';
-      nodes.clear();
-
+    /** Oberste Bereiche (ohne "Mit mir geteilt"). */
+    function rootSources() {
       const roots = [];
       if (offlineMode) {
         // Ohne Verbindung nur Quellen, fuer die etwas gespeichert ist
@@ -4229,8 +4229,14 @@
         AudioArchive.extraSources.forEach((s) => roots.push(s.id));
         roots.push('home');
       }
+      return roots;
+    }
 
-      roots.forEach((source) => {
+    function build() {
+      treeEl.innerHTML = '';
+      nodes.clear();
+
+      rootSources().filter((source) => !isHidden(source, '')).forEach((source) => {
         const node = createNode(source, '', sourceLabel(source), true,
           source === 'home' ? homeSvg : sharedSvg, true);
         treeEl.appendChild(node.li);
@@ -4242,10 +4248,10 @@
       incomingSlot.hidden = true;
       treeEl.appendChild(incomingSlot);
       incomingReady = Incoming.load().then((list) => {
-        const shares = offlineMode
+        const shares = (offlineMode
           ? list.filter((share) => offlineSources().has('in:' + share.id))
-          : list;
-        if (shares.length === 0) {
+          : list).filter((share) => !isHidden('in:' + share.id, ''));
+        if (shares.length === 0 || isHidden('incoming', '')) {
           incomingSlot.remove();
           return;
         }
@@ -4310,6 +4316,24 @@
     }
 
     return {
+      /** Alle Bereiche und Unterordner fuer die Auswahl in der Darstellung (ab 1.16.0). */
+      async choices() {
+        const shares = await Incoming.load().catch(() => []);
+        const list = rootSources().map((source) => ({ source, path: '', label: sourceLabel(source), hasChildren: true }));
+        if (shares.length) {
+          list.push({
+            source: 'incoming', path: '', label: 'Mit mir geteilt', hasChildren: true,
+            children: shares.map((s) => ({ source: 'in:' + s.id, path: '', label: s.label, hasChildren: true })),
+          });
+        }
+        return list;
+      },
+      async subfolders(source, path) {
+        const dirs = await fetchChildren(source, path);
+        seedNames(dirs.map((d) => ({ type: 'dir', name: d.name, path: d.path })), source);
+        return dirs.map((d) => ({ source, path: d.path, label: prettyFolderName(d.name, source, d.path), hasChildren: d.hasChildren }));
+      },
+
       init() {
         if (!enabled) return;
         sidebar.hidden = false;
@@ -5638,6 +5662,46 @@
       pane.append(controls, status, body);
       let data = null;
 
+      // Aufnahmen sortieren und relative Hoerzeit (ab 1.16.0)
+      const SORTS = [['seconds', 'Hörzeit'], ['plays', 'Wiedergaben'], ['share', 'Ø gehört'], ['times', '× Länge'],
+        ['duration', 'Länge der Aufnahme'], ['name', 'Name']];
+      const REL_HINTS = {
+        share: 'so viel wird je Wiedergabe im Schnitt gehört.',
+        times: 'gesamte Hörzeit im Verhältnis zur Länge der Aufnahme.',
+        part: 'Anteil an der Hörzeit aller Aufnahmen im Zeitraum.',
+      };
+      const sort = { by: metricSel.value, dir: -1 };
+      const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+      const percent = (x) => (x === null ? '–' : (x > 0 && x < 0.01 ? '< 1' : Math.round(x * 100)) + ' %');
+      const times = (x) => (x === null ? '–' : (x > 0 && x < 0.05 ? '< 0,1' : number.format(x)) + ' ×');
+
+      /** Relative Werte einer Aufnahme; null = nicht berechenbar. */
+      function relative(item) {
+        const length = item.duration > 0 ? item.duration : 0;
+        const all = data.items.reduce((sum, i) => sum + i.seconds, 0);
+        return {
+          // Mehr als einmal ganz kann eine Wiedergabe nicht gehoert sein;
+          // kurze Reinhoerer (unter 30 s) haben Hoerzeit ohne Wiedergabe
+          share: length && item.plays > 0 ? Math.min(1, item.seconds / (item.plays * length)) : null,
+          times: length ? item.seconds / length : null,
+          part: all > 0 ? item.seconds / all : null,
+        };
+      }
+
+      function sortItems(list) {
+        const byName = (a, b) => a.path.split('/').pop().localeCompare(b.path.split('/').pop(), 'de', { numeric: true });
+        const value = (i) => {
+          if (sort.by === 'share' || sort.by === 'times') return relative(i)[sort.by];
+          return i[sort.by] === undefined ? null : i[sort.by];
+        };
+        if (sort.by === 'name') return list.slice().sort((a, b) => sort.dir * byName(a, b));
+        return list.map((i) => [i, value(i)]).sort(([a, x], [b, y]) => {
+          // Unbekanntes steht in beiden Richtungen am Ende
+          if (x === null || y === null) return (x === null) - (y === null) || byName(a, b);
+          return sort.dir * (x - y) || byName(a, b);
+        }).map(([i]) => i);
+      }
+
       function fillRanges(months, current) {
         range.textContent = '';
         [['all', 'Gesamt'], ['w4', 'Letzte 4 Wochen'], ['m3', 'Letzte 3 Monate'], ['m12', 'Letzte 12 Monate']]
@@ -5724,11 +5788,45 @@
           if (data.itemsWholeMonths) {
             body.appendChild(el('p', 'panel-hint', 'Aufnahmen werden je Monat gezählt – hier ganze Monate des Zeitraums.'));
           }
-          const items = data.items.slice().sort((a, b) => v(b) - v(a));
-          const top = v(items[0]) || 1;
-          const t = el('table', 'aa-table');
+          const items = sortItems(data.items);
+          const top = Math.max(1, ...data.items.map(v));
+          const tools = el('div', 'panel-row stats-controls stats-sort');
+          const sortSel = el('select', 'panel-input');
+          sortSel.setAttribute('aria-label', 'Aufnahmen sortieren nach');
+          SORTS.forEach(([k, l]) => {
+            const o = el('option', '', l);
+            o.value = k;
+            sortSel.appendChild(o);
+          });
+          sortSel.value = sort.by;
+          const down = sort.dir < 0;
+          const dirBtn = button(down ? '↓' : '↑', '', () => {
+            sort.dir = -sort.dir;
+            render();
+            const again = body.querySelector('.stats-sort button');
+            if (again) again.focus();
+          });
+          dirBtn.title = 'Reihenfolge umkehren';
+          dirBtn.setAttribute('aria-label', 'Reihenfolge umkehren (jetzt ' + (down ? 'absteigend' : 'aufsteigend') + ')');
+          sortSel.addEventListener('change', () => {
+            sort.by = sortSel.value;
+            sort.dir = sort.by === 'name' ? 1 : -1;
+            render();
+            const again = body.querySelector('.stats-sort select');
+            if (again) again.focus();
+          });
+          tools.append(el('span', 'panel-hint', 'Sortieren nach'), sortSel, dirBtn);
+          body.appendChild(tools);
+
+          const t = el('table', 'aa-table stats-items');
           const h = el('tr', '');
-          [['Aufnahme', ''], ['Hörzeit', 'aa-num'], ['Wiedergaben', 'aa-num']].forEach(([x, c]) => h.appendChild(el('th', c, x)));
+          [['Aufnahme', ''], ['Hörzeit', 'aa-num'], ['Wiederg.', 'aa-num', 'Wiedergaben'],
+            ['Ø gehört', 'aa-num stats-rel', REL_HINTS.share], ['× Länge', 'aa-num stats-rel', REL_HINTS.times],
+            ['Anteil', 'aa-num stats-rel', REL_HINTS.part]].forEach(([x, c, tip]) => {
+            const th = el('th', c, x);
+            if (tip) th.title = tip;
+            h.appendChild(th);
+          });
           t.appendChild(h);
           items.slice(0, 50).forEach((item) => {
             const tr = el('tr', '');
@@ -5736,13 +5834,22 @@
             const parts = item.path.split('/');
             cell.appendChild(el('span', '', parts.pop().replace(/\.[a-z0-9]{2,4}$/i, '')));
             if (parts.length) cell.appendChild(el('span', 'aa-sub', parts.join(' / ')));
+            const r = relative(item);
+            // Auf schmalen Bildschirmen statt der drei Spalten
+            cell.appendChild(el('span', 'aa-sub stats-rel-line',
+              ['Ø ' + percent(r.share) + ' gehört', times(r.times) + ' Länge', percent(r.part) + ' Anteil']
+                .map((x) => x.replace(/ /g, '\u00a0')).join(' · ')));
             const bar = el('span', 'stats-bar');
             bar.style.width = Math.max(2, Math.round((v(item) / top) * 100)) + '%';
             cell.appendChild(bar);
-            tr.append(cell, el('td', 'aa-num', formatListened(item.seconds)), el('td', 'aa-num', String(item.plays)));
+            tr.append(cell, el('td', 'aa-num', formatListened(item.seconds)), el('td', 'aa-num', String(item.plays)),
+              el('td', 'aa-num stats-rel', percent(r.share)), el('td', 'aa-num stats-rel', times(r.times)),
+              el('td', 'aa-num stats-rel', percent(r.part)));
             t.appendChild(tr);
           });
           body.appendChild(t);
+          body.appendChild(el('p', 'panel-hint', '„Ø gehört“: ' + REL_HINTS.share + ' „× Länge“: ' + REL_HINTS.times
+            + ' „Anteil“: ' + REL_HINTS.part + (items.some((i) => !i.duration) ? ' „–“: Länge nicht bekannt oder Datei nicht mehr da.' : '')));
           if (items.length > 50) body.appendChild(el('p', 'panel-hint', 'Gezeigt werden die ersten 50 – alle stehen in der CSV-Datei.'));
         }
 
@@ -5750,8 +5857,15 @@
         row.append(
           button('Als CSV herunterladen', '', () => {
             const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
-            const lines = [['Aufnahme', 'Hörzeit (Minuten)', 'Wiedergaben'].map(q).join(';')];
-            data.items.forEach((i) => lines.push([q(i.path), (i.seconds / 60).toFixed(1).replace('.', ','), i.plays].join(';')));
+            const dec = (x, digits) => (x === null ? '' : x.toFixed(digits).replace('.', ','));
+            const lines = [['Aufnahme', 'Hörzeit (Minuten)', 'Wiedergaben', 'Länge (Minuten)', 'Ø gehört (%)', 'Hörzeit × Länge',
+              'Anteil an der Hörzeit (%)'].map(q).join(';')];
+            sortItems(data.items).forEach((i) => {
+              const r = relative(i);
+              lines.push([q(i.path), dec(i.seconds / 60, 1), i.plays, dec(i.duration ? i.duration / 60 : null, 1),
+                dec(r.share === null ? null : r.share * 100, 1), dec(r.times, 2),
+                dec(r.part === null ? null : r.part * 100, 1)].join(';'));
+            });
             if (data.timeSince) {
               lines.push('', [q('Tageszeit'), q('Hörzeit (Minuten)'), q('Wiedergaben')].join(';'));
               data.hours.forEach((x, i) => lines.push([q(i + '–' + (i + 1) + ' Uhr'), (x.seconds / 60).toFixed(1).replace('.', ','), x.plays].join(';')));
@@ -5794,7 +5908,11 @@
         }
       }
       range.addEventListener('change', () => load(range.value));
-      metricSel.addEventListener('change', () => { if (data) render(); });
+      metricSel.addEventListener('change', () => {
+        // Die Liste folgt der Groesse, solange nicht anders sortiert ist
+        if (sort.by === 'seconds' || sort.by === 'plays') sort.by = metricSel.value;
+        if (data) render();
+      });
 
       let loaded = false;
       return {
@@ -6904,6 +7022,103 @@
       });
     });
 
+    /*
+     * Ordner im Ordnerbaum (ab 1.16.0): Haekchenbaum. Gespeichert wird nur,
+     * was ausgeblendet ist - neue Ordner erscheinen dadurch von selbst.
+     */
+    const usFolders = (() => {
+      const tree = document.getElementById('us-folder-tree');
+      const state = document.getElementById('us-folders-state');
+      const keyOf = (e) => e.source + '|' + e.path;
+      let hidden = new Set();
+      let changed = false;
+      let rows = [];
+
+      function showState() {
+        const n = hidden.size;
+        state.textContent = n === 0 ? 'Alle Ordner werden angezeigt.'
+          : (n === 1 ? '1 Ordner ausgeblendet.' : n + ' Ordner ausgeblendet.');
+        // Unter einem ausgeblendeten Ordner ist alles ausgeblendet
+        rows.forEach((row) => {
+          let off = false;
+          for (let p = row.parent; p; p = p.parent) off = off || hidden.has(p.key);
+          row.box.disabled = off;
+          row.box.checked = !off && !hidden.has(row.key);
+          row.li.classList.toggle('is-off', off || hidden.has(row.key));
+        });
+      }
+
+      function add(list, entry, parent) {
+        const li = document.createElement('li');
+        const line = document.createElement('div');
+        line.className = 'us-folder-row';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'tree-toggle' + (entry.hasChildren ? '' : ' is-empty');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Unterordner von ' + entry.label);
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        const name = document.createElement('span');
+        name.textContent = entry.label;
+        label.append(box, name);
+        line.append(toggle, label);
+        const sub = document.createElement('ul');
+        sub.hidden = true;
+        li.append(line, sub);
+        list.appendChild(li);
+        const row = { key: keyOf(entry), box, li, parent };
+        rows.push(row);
+        box.addEventListener('change', () => {
+          if (box.checked) hidden.delete(row.key); else hidden.add(row.key);
+          changed = true;
+          showState();
+        });
+        let loaded = false;
+        toggle.addEventListener('click', async () => {
+          const open = sub.hidden;
+          sub.hidden = !open;
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (!open || loaded) return;
+          loaded = true;
+          sub.innerHTML = '<li class="tree-status">Wird geladen …</li>';
+          try {
+            const children = entry.children || await Tree.subfolders(entry.source, entry.path);
+            sub.textContent = '';
+            children.forEach((c) => add(sub, c, row));
+            if (children.length === 0) toggle.classList.add('is-empty');
+            showState();
+          } catch (err) {
+            loaded = false;
+            sub.innerHTML = '<li class="tree-status">Nicht erreichbar</li>';
+          }
+        });
+      }
+
+      document.getElementById('us-folders-all').addEventListener('click', () => {
+        if (hidden.size) changed = true;
+        hidden.clear();
+        showState();
+      });
+
+      return {
+        async load(list) {
+          hidden = new Set(Array.isArray(list) ? list : []);
+          changed = false;
+          rows = [];
+          const choices = await Tree.choices();
+          tree.textContent = '';
+          rows = [];
+          choices.forEach((c) => add(tree, c, null));
+          showState();
+        },
+        /** Neue Auswahl oder undefined (unveraendert: nicht mitschicken). */
+        value: () => (changed ? [...hidden] : undefined),
+      };
+    })();
+
     async function openUserSettings() {
       usShowError('');
       usSaved = false;
@@ -6937,6 +7152,7 @@
         updateModernThumb();
         syncSections();
         usShowBackground(data.hasBackground === true);
+        usFolders.load(data.hiddenFolders);
         // Favoriten persoenlich ein/aus (ab 0.24.0)
         document.getElementById('us-favorites-wrap').hidden = data.favoritesOffered !== true;
         document.getElementById('us-favorites').checked = data.favorites !== false;
@@ -6984,6 +7200,7 @@
       if (!document.getElementById('us-favorites-wrap').hidden) {
         payload.favorites = document.getElementById('us-favorites').checked;
       }
+      payload.hiddenFolders = usFolders.value();
       payload.repeatDefault = document.getElementById('us-repeat').value;
       if (!document.getElementById('us-comments-wrap').hidden) {
         payload.comments = document.getElementById('us-comments').checked;
@@ -7333,7 +7550,7 @@
     // ---------- Ganzer Name beim Darueberfahren ----------
     /*
      * Der Eintrag wird in seiner Zeile laenger und ragt hervorgehoben ueber
-     * den Baum hinaus. Der Baum scrollt und schneidet alles ab - deshalb eine
+     * den Baum hinaus (ab 1.16.0 ruhig statt farbig). Der Baum scrollt und schneidet alles ab - deshalb eine
      * eigene Flaeche genau darueber, die sich wie der Eintrag verhaelt.
      */
     const tip = document.createElement('div');
@@ -7359,7 +7576,7 @@
       const text = btn && btn.querySelector('.tree-label-text');
       if (!text || text.scrollWidth <= text.clientWidth || root.classList.contains('aa-width-dragging')) return;
       const r = item.getBoundingClientRect();
-      const left = btn.getBoundingClientRect().left;
+      const left = btn.getBoundingClientRect().left - 6; // Innenabstand: Symbol und Text bleiben stehen
       tipItem = item;
       btn.removeAttribute('title'); // sonst doppelt
       tip.textContent = '';

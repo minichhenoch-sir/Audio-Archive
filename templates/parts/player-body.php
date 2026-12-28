@@ -48,6 +48,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
      data-style="<?php echo $escape($_['styleJson'] ?? ''); ?>"
      data-admin-style-offered="<?php echo $escape($_['adminStyleOffered'] ?? ''); ?>"
      data-user-settings="<?php echo $escape($_['userSettings']); ?>"
+     data-hidden-folders="<?php echo $escape($_['hiddenFolders'] ?? '[]'); ?>"
      data-logged-in="<?php echo $escape($_['loggedIn']); ?>"
      data-has-shared="<?php echo $escape($_['hasShared']); ?>"
      data-can-share="<?php echo $escape($_['canShare']); ?>"
@@ -288,6 +289,18 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
           <select id="us-repeat" class="panel-input"></select>
           <span class="panel-hint">So steht der Wiederholen-Knopf beim Öffnen der App.</span>
         </label>
+      </fieldset>
+
+      <!-- Ordner im Ordnerbaum ein-/ausblenden (ab 1.16.0) -->
+      <fieldset class="panel-group" id="us-folders">
+        <legend>Ordner im Ordnerbaum</legend>
+        <p class="panel-hint">Ohne Häkchen erscheint ein Ordner samt Unterordnern nicht mehr links im Ordnerbaum.
+        In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst.</p>
+        <ul class="us-folder-tree" id="us-folder-tree"></ul>
+        <div class="panel-row">
+          <button type="button" class="panel-button" id="us-folders-all">Alle anzeigen</button>
+          <span class="panel-hint" id="us-folders-state" aria-live="polite"></span>
+        </div>
       </fieldset>
 
       <fieldset class="panel-group">

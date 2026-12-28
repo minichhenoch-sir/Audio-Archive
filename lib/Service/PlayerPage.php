@@ -295,6 +295,10 @@ class PlayerPage {
             'userSettings' => ($uid !== null && $this->appearance->userCustomizationAllowed()) ? '1' : '',
             // "Vom Administrator bereitgestellt" waehlbar? (ab 0.17)
             'adminStyleOffered' => $this->appearance->adminStyleOffered() ? '1' : '',
+            // Im Ordnerbaum ausgeblendete Ordner (ab 1.16.0)
+            'hiddenFolders' => (string)json_encode($uid !== null ? Application::normalizeHiddenFolders(json_decode(
+                $this->config->getUserValue($uid, Application::APP_ID, Application::USER_HIDDEN_FOLDERS, '[]'), true)) : [],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             // Fuer Schreibzugriffe der App (persoenliche Einstellungen):
             // Nextcloud verlangt dafuer das Anfrage-Token. Die eigenstaendige
             // Seite hat kein OC.requestToken, deshalb steht es im Dokument.
