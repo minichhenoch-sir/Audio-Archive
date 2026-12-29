@@ -295,7 +295,8 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
       <fieldset class="panel-group" id="us-folders">
         <legend>Ordner im Ordnerbaum</legend>
         <p class="panel-hint">Ohne Häkchen erscheint ein Ordner samt Unterordnern nicht mehr links im Ordnerbaum.
-        In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst.</p>
+        In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst.
+        Nur einen Ordner zeigen: oben alles abwählen, dann diesen Ordner anhaken.</p>
         <ul class="us-folder-tree" id="us-folder-tree"></ul>
         <div class="panel-row">
           <button type="button" class="panel-button" id="us-folders-all">Alle anzeigen</button>

@@ -427,7 +427,8 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
       „Standard“ = 640&nbsp;px); wird sofort gespeichert und gilt für dieses Gerät, siehe <a href="#finden">Breite der Liste</a>,</li>
     <li><strong>Funktionen:</strong> Favoriten, Kommentare und Bewertung ein- oder ausblenden, Wiederholen-Vorgabe,</li>
     <li><strong>Ordner im Ordnerbaum:</strong> Häkchen entfernen, und der Ordner erscheint samt Unterordnern nicht mehr links im
-      Baum; der Pfeil klappt Unterordner auf. In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst –
+      Baum; der Pfeil klappt Unterordner auf. Nur einen Ordner zeigen: oben „Meine Dateien“ abwählen und dann diesen Ordner
+      anhaken – die übrigen bleiben aus. Ein Strich statt des Häkchens heißt: nicht alles darin wird gezeigt. In der Liste und in der Suche bleibt er. Neue Ordner erscheinen von selbst –
       auch ein ausgeblendeter Ordner, der umbenannt oder verschoben wurde,</li>
     <li><strong>Texte für „Meine Dateien“:</strong> eigener Titel, Zusatzzeile und Text über deinen eigenen Dateien
       (ohne Eintrag: Titel „Meine Dateien“, keine Zusatzzeile, kein Text). Über geteilten Ordnern stehen

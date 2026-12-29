@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## Unreleased
+
+### Changed
+- Settings, folder tree: a folder inside a hidden folder can be ticked
+  directly. The way to it is shown again, its neighbours stay hidden. A dash
+  marks folders that are only partly shown
+
 ## 1.16.1 – 2026-12-29
 
 ### Fixed

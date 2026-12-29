@@ -7050,12 +7050,34 @@
           : (n === 1 ? '1 Ordner ausgeblendet.' : n + ' Ordner ausgeblendet.');
         // Unter einem ausgeblendeten Ordner ist alles ausgeblendet
         rows.forEach((row) => {
-          let off = false;
-          for (let p = row.parent; p; p = p.parent) off = off || hidden.has(p.key);
-          row.box.disabled = off;
-          row.box.checked = !off && !hidden.has(row.key);
-          row.li.classList.toggle('is-off', off || hidden.has(row.key));
+          const on = isOn(row);
+          row.box.checked = on;
+          row.li.classList.toggle('is-off', !on);
         });
+        // Strich statt Haken: angezeigt, aber nicht alles darin
+        const partly = (row) => row.children.some((c) => !isOn(c) || partly(c));
+        rows.forEach((row) => { row.box.indeterminate = isOn(row) && partly(row); });
+      }
+
+      function isOn(row) {
+        for (let p = row; p; p = p.parent) if (hidden.has(p.key)) return false;
+        return true;
+      }
+
+      /**
+       * Ordner anzeigen. Liegt er in einem ausgeblendeten (ab 1.17.0), wird
+       * der Weg dorthin mit eingeblendet - die Nachbarn bleiben aus. So
+       * genuegt ein Klick fuer "nur dieser Ordner".
+       */
+      function show(row) {
+        const way = [];
+        for (let p = row; p; p = p.parent) way.unshift(p);
+        const first = way.findIndex((p) => hidden.has(p.key));
+        for (let i = first; i >= 0 && i < way.length - 1; i++) {
+          hidden.delete(way[i].key);
+          way[i].children.forEach((c) => { if (c !== way[i + 1]) hidden.add(c.key); });
+        }
+        hidden.delete(row.key);
       }
 
       function add(list, entry, parent) {
@@ -7079,10 +7101,11 @@
         sub.hidden = true;
         li.append(line, sub);
         list.appendChild(li);
-        const row = { key: keyOf(entry), box, li, parent };
+        const row = { key: keyOf(entry), box, li, parent, children: [] };
         rows.push(row);
+        if (parent) parent.children.push(row);
         box.addEventListener('change', () => {
-          if (box.checked) hidden.delete(row.key); else hidden.add(row.key);
+          if (box.checked) show(row); else hidden.add(row.key);
           changed = true;
           showState();
         });

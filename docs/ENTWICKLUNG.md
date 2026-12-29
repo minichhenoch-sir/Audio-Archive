@@ -2842,3 +2842,12 @@ Geprüft in der Test-Nextcloud 35.0.4 (Playwright), jeder Fehler vorher am
 Stand 1.16.0 nachgestellt (außer Monatswechsel und Offline-Speichern beim
 Weiterblättern). Nicht geprüft: Firefox, Safari, echter Server mit SMB,
 echtes Telefon.
+
+## Noch nicht veröffentlicht (geplant für 1.17.0)
+
+Einstellungen → „Ordner im Ordnerbaum“: Unter einem abgewählten Ordner waren
+alle Häkchen gesperrt. Jetzt lässt sich jeder Ordner direkt anhaken: Der Weg
+dorthin wird mit eingeblendet, die Nachbarn kommen auf die Liste der
+ausgeblendeten (`usFolders.show()` in `js/app.js`). Gespeichert wird weiter nur,
+was ausgeblendet ist. Strich (`indeterminate`) = nicht alles darin sichtbar.
+Geprüft mit jsdom (neun Fälle), noch nicht im Browser.
