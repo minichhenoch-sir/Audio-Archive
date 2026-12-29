@@ -112,7 +112,9 @@ class StatsService {
 
     /** @param list<mixed> $items */
     private function recordItems(int $shareId, array $items): int {
-        $now = (int)date('Ym');
+        // Ortszeit des Hoerers: In der Neujahrsnacht (und an jedem Monatsersten)
+        // ist sein Monat schon weiter als der des Servers in UTC (ab 1.16.1)
+        $now = (int)(new \DateTimeImmutable('tomorrow'))->format('Ym');
         // Gleiche Eintraege einer Anfrage zuerst zusammenfassen
         $sum = [];
         foreach (array_slice($items, 0, self::MAX_ITEMS) as $item) {

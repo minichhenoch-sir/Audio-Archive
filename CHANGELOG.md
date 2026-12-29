@@ -4,6 +4,38 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.16.1 – 2026-12-29
+
+### Fixed
+- Statistics counted listening time twice or more when the page was closed
+  while playing, and again when it was opened the next time
+- Statistics: listening right after midnight on the first day of a month was
+  missing per recording (server time in UTC)
+- Deleting a share left its statistics by day and hour in the database;
+  leftovers are removed with this update
+- Changing the password of a link now also ends sessions that are already
+  open. Listeners who are not remembered enter the password once more after
+  this update
+- Folders that somebody shared with you in Nextcloud *without* the permission
+  to reshare could still be shared through this app. External storage (SMB) is
+  not affected
+- Fast clicks on two folders: a late answer for the first one replaced the
+  second
+- Saving a folder for offline use and browsing on meanwhile stored the
+  folder list for the wrong folder
+- Offline, the installed app and a share link used on the same device opened
+  whichever page was used last
+- Downloads were named "01%20Title.mp3" in some browsers
+- Search did not find umlauts in decomposed spelling (files from a Mac on
+  network storage, some ID3 tags)
+- Comments stayed open in the small player bar after closing the large player
+- Nextcloud look: the folder that is playing was tinted beige instead of the
+  Nextcloud colour; wrapped folder names in the path were centred
+
+### Changed
+- Times of an hour or more read 1:23:45 in the player instead of 83:45
+- New App Store screenshots in the classic Nextcloud look
+
 ## 1.16.0 – 2026-12-28
 
 ### Added

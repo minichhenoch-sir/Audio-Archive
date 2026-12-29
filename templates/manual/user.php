@@ -269,7 +269,7 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <?php echo $figure('share.jpg', 'Einen Ordner teilen'); ?>
   <h3>Mit Personen und Gruppen</h3>
   <p><strong>„Mit Personen teilen“</strong> wählt Nextcloud-Nutzer oder Gruppen aus. Sie finden den Ordner
-  in dieser App unter „Mit mir geteilt“. Auf Wunsch dürfen sie ihn selbst weiterteilen. Administratoren
+  in dieser App unter „Mit mir geteilt“. Auf Wunsch dürfen sie ihn selbst weiterteilen. Ordner, die jemand in Nextcloud ohne das Recht zum Weiterteilen mit dir geteilt hat, lassen sich auch hier nicht teilen. Administratoren
   können zusätzlich <strong>„Alle angemeldeten Nutzer“</strong> anhaken (🌐) – so wird zum Beispiel das gemeinsame
   Archiv für alle freigegeben. Titel, Gestaltung und Text über den Aufnahmen stellst du je Freigabe ein; neue
   Freigaben beginnen mit dem Standard-Aussehen.</p>

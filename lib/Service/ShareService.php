@@ -622,8 +622,7 @@ class ShareService {
         if ($user !== null && $user->getUID() === $share['creator']) {
             return true;
         }
-        $tokens = $this->session->get(self::SESSION_KEY);
-        if (is_array($tokens) && in_array($share['token'], $tokens, true)) {
+        if ($this->passwordSessionValid($share)) {
             return true;
         }
         // Gemerkter Zugang aus einer frueheren Sitzung (ab 0.23.0); beim
@@ -632,12 +631,29 @@ class ShareService {
         if ($this->remember->isRemembered('share', $share['token'], (string)$share['passwordHash'])
             || (($share['settings']['fromAdmin'] ?? false) === true
                 && $this->remember->isRemembered('admin', $share['token'], (string)$share['passwordHash']))) {
-            $tokens = is_array($tokens) ? $tokens : [];
-            $tokens[] = $share['token'];
-            $this->session->set(self::SESSION_KEY, $tokens);
+            $this->setPasswordSession($share);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Passworteingabe dieser Sitzung (ab 1.16.1 mit Fingerabdruck des
+     * Passwort-Hashes): Aendert der Ersteller das Passwort, muss es neu
+     * eingegeben werden. Vorher blieb eine offene Sitzung angemeldet.
+     */
+    private function passwordSessionValid(array $share): bool {
+        $map = $this->session->get(self::SESSION_KEY);
+        $print = is_array($map) ? ($map['t:' . $share['token']] ?? '') : '';
+        return is_string($print) && $print !== ''
+            && hash_equals(hash('sha256', (string)$share['passwordHash']), $print);
+    }
+
+    private function setPasswordSession(array $share): void {
+        $map = $this->session->get(self::SESSION_KEY);
+        $map = is_array($map) ? $map : [];
+        $map['t:' . $share['token']] = hash('sha256', (string)$share['passwordHash']);
+        $this->session->set(self::SESSION_KEY, $map);
     }
 
     /**
@@ -719,12 +735,7 @@ class ShareService {
         if (!$this->hasher->verify($password, (string)$share['passwordHash'])) {
             return false;
         }
-        $tokens = $this->session->get(self::SESSION_KEY);
-        $tokens = is_array($tokens) ? $tokens : [];
-        if (!in_array($share['token'], $tokens, true)) {
-            $tokens[] = $share['token'];
-        }
-        $this->session->set(self::SESSION_KEY, $tokens);
+        $this->setPasswordSession($share);
         $this->rememberedUntil = $this->remember->remember('share', $share['token'], (string)$share['passwordHash']);
         return true;
     }
@@ -741,10 +752,8 @@ class ShareService {
         if (!is_array($tokens)) {
             return;
         }
-        $this->session->set(self::SESSION_KEY, array_values(array_filter(
-            $tokens,
-            static fn ($t) => $t !== $share['token']
-        )));
+        unset($tokens['t:' . $share['token']]);
+        $this->session->set(self::SESSION_KEY, $tokens);
     }
 
     // ------------------------------------------------------------------
@@ -844,10 +853,13 @@ class ShareService {
     public function delete(array $share): void {
         // Konten und Statistik gehoeren zur Freigabe (ab 1.7.0)
         $this->accounts->deleteForShare($share['id']);
-        $qb = $this->db->getQueryBuilder();
-        $qb->delete(StatsService::TABLE)
-            ->where($qb->expr()->eq('share_id', $qb->createNamedParameter($share['id'], IQueryBuilder::PARAM_INT)));
-        $qb->executeStatement();
+        // Beide Statistik-Tabellen (ab 1.16.1) - die nach Tag und Stunde blieb vorher stehen
+        foreach ([StatsService::TABLE, StatsService::TIME_TABLE] as $table) {
+            $qb = $this->db->getQueryBuilder();
+            $qb->delete($table)
+                ->where($qb->expr()->eq('share_id', $qb->createNamedParameter($share['id'], IQueryBuilder::PARAM_INT)));
+            $qb->executeStatement();
+        }
 
         $qb = $this->db->getQueryBuilder();
         $qb->delete(self::MEMBERS)

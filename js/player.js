@@ -111,10 +111,30 @@ const Player = (() => {
       return null;
     }
 
+    /*
+     * Unterwegs zum Server: Schluessel -> {t, n} (ab 1.16.1). Diese Werte
+     * gehen weder ein zweites Mal hinaus noch in den Geraetespeicher. Vorher
+     * meldete die App beim Schliessen der Seite dieselben Sekunden doppelt
+     * ("hidden" und "pagehide") und beim naechsten Oeffnen noch einmal, weil
+     * die Antwort des Servers die geschlossene Seite nicht mehr erreichte.
+     */
+    const sending = {};
+
+    function open(k) {
+      const e = queue[k];
+      const s = sending[k];
+      return s ? { ...e, t: e.t - s.t, n: e.n - s.n } : { ...e };
+    }
+
     function save(force) {
       if (!force && Date.now() - lastSave < SAVE_MS) return;
       lastSave = Date.now();
-      try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch (e) { /* Speicher voll */ }
+      const rest = {};
+      Object.keys(queue).forEach((k) => {
+        const e = open(k);
+        if (e.t > 0 || e.n > 0) rest[k] = e;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(rest)); } catch (e) { /* Speicher voll */ }
     }
 
     /** Eintrag holen oder anlegen; sehr lange offline: aelteste zuerst aufgeben. */
@@ -205,13 +225,27 @@ const Player = (() => {
       try {
         for (const scope of Object.keys(groups)) {
           for (let i = 0; i < groups[scope].length; i += BATCH) {
-            const batch = groups[scope].slice(i, i + BATCH).map((k) => ({ k, ...queue[k] }));
+            const batch = groups[scope].slice(i, i + BATCH).filter((k) => queue[k])
+              .map((k) => ({ k, ...open(k) })).filter((e) => e.t > 0 || e.n > 0);
+            if (batch.length === 0) continue;
             const body = scope.startsWith('s:')
               ? { s: scope.slice(2), items: [] }
               : { source: scope, items: [] };
             body.items = batch.filter((e) => e.p !== undefined).map((e) => ({ p: e.p, m: e.m, t: e.t, n: e.n }));
             body.times = batch.filter((e) => e.d !== undefined).map((e) => ({ d: e.d, h: e.h, t: e.t, n: e.n }));
             let res;
+            batch.forEach((e) => {
+              const s = sending[e.k] || (sending[e.k] = { t: 0, n: 0 });
+              s.t += e.t;
+              s.n += e.n;
+            });
+            const arrived = () => batch.forEach((e) => {
+              const s = sending[e.k];
+              s.t -= e.t;
+              s.n -= e.n;
+              if (s.t <= 0 && s.n <= 0) delete sending[e.k];
+            });
+            if (leaving) save(true);
             try {
               res = await fetch(cfg.api('stats'), {
                 method: 'POST',
@@ -221,8 +255,11 @@ const Player = (() => {
                 body: JSON.stringify(body),
               });
             } catch (err) {
+              arrived();
+              save(true);
               return; // keine Verbindung: spaeter erneut
             }
+            arrived();
             if (res.ok || res.status === 404) {
               // Gesendetes abziehen (inzwischen Hinzugekommenes bleibt);
               // 404 = Freigabe gibt es nicht mehr, dann verwerfen
@@ -235,12 +272,13 @@ const Player = (() => {
               });
               save(true);
             } else {
+              save(true);
               break; // z. B. nicht (mehr) angemeldet: spaeter erneut
             }
           }
         }
       } finally {
-        flushing = false;
+        if (!leaving) flushing = false;
       }
     }
 
@@ -361,11 +399,13 @@ const Player = (() => {
   let onOpenFolder = null;      // Callback: Ordner der laufenden Aufnahme oeffnen (ab 1.1.0)
   let nameFormatter = null;     // Anzeigename nach Namensmustern (app.js, ab 1.2.0)
 
+  /** m:ss, ab einer Stunde h:mm:ss wie in der Liste (ab 1.16.1, vorher "90:00"). */
   function formatTime(seconds) {
     if (!isFinite(seconds) || seconds < 0) return '0:00';
-    const m = Math.floor(seconds / 60);
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
     const s = Math.floor(seconds % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
+    return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
   }
 
   /**
@@ -2658,6 +2698,7 @@ const Player = (() => {
     } else {
       // Die Angaben gehoeren zum Vollbild - beim Verkleinern zuklappen
       if (!els.details.hidden) setDetailsOpen(false);
+      if (!els.comments.hidden) setCommentsOpen(false);
       updatePlayerBarSpace();
       if (wasOpen && !reducedMotion()) {
         els.bar.classList.add('is-docking');

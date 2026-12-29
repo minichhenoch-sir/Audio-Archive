@@ -159,6 +159,12 @@ class ShareController extends Controller {
         if ($folder === null) {
             return new DataResponse(['error' => 'Ordner nicht gefunden.'], Http::STATUS_NOT_FOUND);
         }
+        if ($parent === null && $this->sharingForbiddenByOwner($folder)) {
+            return new DataResponse(
+                ['error' => 'Diesen Ordner darfst du nicht weiterteilen – das hat die Person, die ihn in Nextcloud mit dir geteilt hat, nicht erlaubt.'],
+                Http::STATUS_FORBIDDEN
+            );
+        }
         if ($kind === Application::SHARE_KIND_LINK) {
             $settings['allowReshare'] = false;
         }
@@ -507,6 +513,21 @@ class ShareController extends Controller {
             return new DataResponse(['error' => 'Freigabe nicht gefunden.'], Http::STATUS_NOT_FOUND);
         }
         return $share;
+    }
+
+    /**
+     * In "Dateien" mit mir geteilt, aber ohne das Recht zum Weiterteilen?
+     * (ab 1.16.1) Nur fuer Freigaben aus Nextcloud selbst: Bei externen
+     * Speichern (SMB) ist das Teilen in Nextcloud oft abgeschaltet, ueber
+     * diese App aber gewollt.
+     */
+    private function sharingForbiddenByOwner(Folder $folder): bool {
+        try {
+            return $folder->getStorage()->instanceOfStorage('\OCA\Files_Sharing\SharedStorage')
+                && !$folder->isShareable();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /** Anzeigename einer Quelle: '' fuer 'home'/'shared' (die App kennt deren Namen). */

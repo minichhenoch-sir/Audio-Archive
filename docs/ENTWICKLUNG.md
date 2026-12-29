@@ -2809,3 +2809,36 @@ Wünsche von Henoch (28.12.2026), Einzelheiten per Rückfrage geklärt.
   Umbenannte Ordner erscheinen wieder.
 - **Lange Ordnernamen:** `.baum-name` in der Fläche des Baums mit feinem Rand
   statt Akzentfarbe und Schatten.
+
+## 1.16.1: Fehlerdurchgang und neue Store-Bilder
+
+Auftrag von Henoch (29.12.2026): Fehler finden, verbessern, schönere Bilder
+im App Store („mehr klassisch schön“, kein türkises Adventskonzert).
+
+- **Statistik doppelt gezählt:** Beim Schließen feuern `visibilitychange` und
+  `pagehide`, beide schickten dieselben Werte; dazu blieb der Stand im
+  Gerätespeicher, weil die Antwort die geschlossene Seite nicht erreichte.
+  Jetzt führt `sending`, was unterwegs ist; `save()` speichert nur den Rest.
+  Gemessen: 11,7 s gehört, vorher 29 s gezählt, jetzt 11 s. Alte Zahlen sind
+  nicht korrigierbar und bleiben zu hoch.
+- **Monat der Statistik:** Obergrenze ist der Monat von morgen (UTC gegen Ortszeit).
+- **`audioarchive_stats_time`** wird beim Löschen einer Freigabe geleert;
+  `Version11601Date20261229160000` räumt Reste auf.
+- **Passwort eines Links:** Die Sitzung merkt sich einen Fingerabdruck des
+  Hashes (wie bei den Konten). Alte Sitzungen gelten nicht weiter.
+- **Weiterteilen:** `sharingForbiddenByOwner()` prüft nur `SharedStorage`.
+  Externe Speicher bewusst nicht – dort ist Teilen in Nextcloud oft aus.
+  Bestehende Freigaben bleiben.
+- **Ordnerwechsel:** `librarySeq` verwirft überholte Antworten.
+- **Offline speichern:** Quelle und Pfad werden beim Klick festgehalten.
+- **Offline-Seite:** Der Service Worker speichert jede eigenständige Seite
+  unter ihrer Adresse (`pageKey`), die zuletzt geöffnete bleibt Rückfall.
+- **Dateiname:** `filename*` nach RFC 6266. **Suche:** `fold()` entfernt
+  kombinierende Zeichen (U+0300–U+036F).
+- **Store-Bilder:** `docs/screenshots.py` neu, alle in „Klassisch“, gerahmt
+  1600 × 1000; Bild 4 ist die Statistik statt der Verwaltung.
+
+Geprüft in der Test-Nextcloud 35.0.4 (Playwright), jeder Fehler vorher am
+Stand 1.16.0 nachgestellt (außer Monatswechsel und Offline-Speichern beim
+Weiterblättern). Nicht geprüft: Firefox, Safari, echter Server mit SMB,
+echtes Telefon.

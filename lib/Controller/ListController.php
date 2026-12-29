@@ -824,6 +824,9 @@ class ListController extends Controller {
             'Ù' => 'u', 'Ú' => 'u', 'Û' => 'u', 'ù' => 'u', 'ú' => 'u', 'û' => 'u',
             'Ç' => 'c', 'ç' => 'c', 'Ñ' => 'n', 'ñ' => 'n', '´' => "'", '`' => "'", '’' => "'",
         ];
+        // Zerlegte Umlaute (a + Punkte, typisch fuer Dateien vom Mac auf einem
+        // Netzlaufwerk und fuer manche ID3-Angaben) wie ganze behandeln (ab 1.16.1)
+        $s = preg_replace('/[\x{0300}-\x{036F}]+/u', '', $s) ?? $s;
         $s = strtr($s, $map);
         return function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
     }

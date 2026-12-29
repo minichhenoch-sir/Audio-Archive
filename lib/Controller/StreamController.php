@@ -77,7 +77,7 @@ class StreamController extends Controller {
             }
             $this->session->close();
             return $this->send($handle, (int)filesize($prepared['path']), 'audio/mpeg',
-                'inline; filename="' . rawurlencode(pathinfo($node->getName(), PATHINFO_FILENAME) . '.mp3') . '"');
+                self::disposition('inline', pathinfo($node->getName(), PATHINFO_FILENAME) . '.mp3'));
         }
 
         /*
@@ -113,8 +113,7 @@ class StreamController extends Controller {
          */
         $this->session->close();
 
-        $disposition = ($wantsDownload ? 'attachment' : 'inline')
-            . '; filename="' . rawurlencode($node->getName()) . '"';
+        $disposition = self::disposition($wantsDownload ? 'attachment' : 'inline', $node->getName());
         return $this->send($handle, (int)$node->getSize(), AudioFolder::mimeFor($node->getName()), $disposition);
     }
 
@@ -138,6 +137,19 @@ class StreamController extends Controller {
             return new DataResponse(['state' => 'off']);
         }
         return new DataResponse(['state' => $this->transcoder->prepare($node)['state']]);
+    }
+
+    /**
+     * Dateiname fuer das Herunterladen nach RFC 6266 (ab 1.16.1): der echte
+     * Name in filename*, dazu eine einfache ASCII-Fassung. Vorher stand der
+     * kodierte Name in filename - die Datei hiess dann je nach Browser
+     * "01%20Neu%20anfangen.mp3".
+     */
+    private static function disposition(string $type, string $name): string {
+        $ascii = strtr($name, ['Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue', 'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', '–' => '-']);
+        $ascii = (string)preg_replace('/[^\x20-\x7E]+/', '_', $ascii);
+        $ascii = str_replace(['"', '\\', '%', '/'], '_', $ascii);
+        return $type . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name);
     }
 
     /** Liefert einen geoeffneten Datenstrom aus - mit Range (Spulen). */

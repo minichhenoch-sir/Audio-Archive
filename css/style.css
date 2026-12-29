@@ -747,6 +747,7 @@ body.has-bg-image #audioarchive .explorer-row.active {
 }
 
 #audioarchive .crumb {
+  text-align: left; /* umbrochene Ordnernamen standen mittig (ab 1.16.1) */
   background: none;
   border: none;
   color: var(--aa-accent-on-surface, var(--color-accent-deep));
@@ -940,13 +941,21 @@ body.has-bg-image #audioarchive .explorer-row.active {
   background: rgba(var(--color-accent-rgb, 185, 121, 63), 0.14);
   box-shadow: inset 4px 0 0 var(--aa-accent-on-surface, var(--color-accent-deep));
 }
+/* Toenung aus der Nextcloud-Farbe (ab 1.16.1) - vorher blieb hier das Braun
+   der modernen Gestaltung stehen: beige Zeilen in einer blauen Oberflaeche */
 #audioarchive.aa-design-nextcloud .explorer-row.has-playing {
   border-left-color: var(--aa-nc-primary, var(--color-primary-element, #0082c9));
+  background: var(--aa-nc-hover, rgba(0, 0, 0, 0.05));
+  background: color-mix(in srgb, var(--aa-nc-primary, #0082c9) 8%, transparent);
 }
 #audioarchive.aa-design-nextcloud .explorer-row.has-playing .explorer-row-icon,
 #audioarchive.aa-design-nextcloud .explorer-row.has-playing .explorer-row-label,
 #audioarchive.aa-design-nextcloud .tree-item.has-playing .tree-label {
   color: var(--aa-nc-primary-light-text, var(--color-primary-element-light-text, inherit));
+}
+#audioarchive.aa-design-nextcloud .tree-item.has-playing:not(.is-active) {
+  background: var(--aa-nc-hover, rgba(0, 0, 0, 0.05));
+  background: color-mix(in srgb, var(--aa-nc-primary, #0082c9) 8%, transparent);
 }
 #audioarchive.aa-design-nextcloud .tree-item.has-playing {
   box-shadow: inset 3px 0 0 var(--aa-nc-primary, var(--color-primary-element, #0082c9));

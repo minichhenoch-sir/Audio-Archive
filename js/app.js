@@ -2345,7 +2345,11 @@
   // ------------------------------------------------------------------
   // Ordnerstruktur laden
   // ------------------------------------------------------------------
+  // Nur die zuletzt angeforderte Ordnerliste zaehlt (ab 1.16.1): Antwortete
+  // der Server auf einen frueheren Klick spaeter, sprang die Ansicht zurueck
+  let librarySeq = 0;
   async function loadLibrary(path = '', source = view.source) {
+    const mySeq = ++librarySeq;
     libraryStatus.hidden = false;
     libraryStatus.textContent = 'Aufnahmen werden geladen \u2026';
     listContainer.innerHTML = '';
@@ -2361,10 +2365,9 @@
        * liegt, greift das lokale Verzeichnis als Rueckfall; dort fehlen
        * diese Angaben moeglicherweise.
        */
-      currentEntries = await offlineEntriesFromCache(path, source);
-      if (currentEntries === null) {
-        currentEntries = offlineEntriesFor(path, source);
-      }
+      const stored = await offlineEntriesFromCache(path, source);
+      if (mySeq !== librarySeq) return;
+      currentEntries = stored === null ? offlineEntriesFor(path, source) : stored;
       tagEntries(currentEntries, source);
       Incoming.applyLookFor(source);
       Tree.select(source, path);
@@ -2402,12 +2405,15 @@
         credentials: 'same-origin',
       });
 
+      if (mySeq !== librarySeq) return;
+
       if (res.status === 401) {
         showLogin();
         return;
       }
 
       const data = await res.json();
+      if (mySeq !== librarySeq) return;
 
       if (!res.ok) {
         libraryStatus.textContent = res.status === 404 && AudioArchive.isIncoming(source)
@@ -2464,6 +2470,7 @@
       // Angaben einzelner Aufnahmen liest der Server noch (ab 0.34.0)
       if (data.pending) fillPending(source, view.path);
     } catch (err) {
+      if (mySeq !== librarySeq) return;
       libraryStatus.textContent = 'Verbindung zum Server fehlgeschlagen.';
     }
   }
@@ -3822,6 +3829,9 @@
     if (files.length === 0 || offlineBusy) return;
 
     const removing = offlineBtn.classList.contains('is-stored');
+    // Ordner festhalten (ab 1.16.1): Waehrend des Speicherns darf man
+    // weiterblaettern - vorher galt der Abschluss dann dem falschen Ordner
+    const { source: folderSource, path: folderPath } = view;
 
     /*
      * Vor dem ersten Speichern sicherstellen, dass ueberhaupt eine
@@ -3844,11 +3854,11 @@
         await removeFolderOffline(files);
         // Auch aus dem Verzeichnis nehmen, sonst bliebe der Ordner offline
         // sichtbar, obwohl seine Aufnahmen geloescht sind.
-        removeOfflineFolder(view.source, view.path);
+        removeOfflineFolder(folderSource, folderPath);
         offlineInfo.textContent = 'Offline-Aufnahmen entfernt.';
       } else {
         offlineInfo.textContent = `Wird gespeichert … 0 von ${files.length}`;
-        const { done, failed } = await downloadFolderOffline(files, view.source, view.path);
+        const { done, failed } = await downloadFolderOffline(files, folderSource, folderPath);
 
         /*
          * Entscheidend: Die Dateiliste MIT allen Angaben ins Verzeichnis
@@ -3871,7 +3881,7 @@
            * Kuenstler, Album und Spieldauer stehen NUR hier - die
            * Audiodateien selbst liefern sie der App nicht.
            */
-          await storeFolderListing(view.path, view.source);
+          await storeFolderListing(folderPath, folderSource);
         }
 
         offlineInfo.textContent = failed === 0
@@ -3887,7 +3897,7 @@
       // Beschriftung/Zaehler frisch bestimmen, Statustext dabei kurz stehen lassen
       const message = offlineInfo.textContent;
       await refreshOfflineBar();
-      if (message) offlineInfo.textContent = message;
+      if (message && view.source === folderSource && view.path === folderPath) offlineInfo.textContent = message;
     }
   });
 

@@ -197,6 +197,11 @@ function isStandalonePage(url) {
   return path.endsWith('/audioarchive/app') || /\/audioarchive\/s\/[^/]+$/.test(path);
 }
 
+/** Schluessel der gespeicherten Seite, ohne Abfrageteil (ab 1.16.1). */
+function pageKey(url) {
+  return url.origin + url.pathname.replace(/\/+$/, '') + '?aa-page=1';
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
 
@@ -245,12 +250,19 @@ self.addEventListener('fetch', (event) => {
           // nicht gespeichert werden; offline bliebe sie leer.
           if (response && response.ok && response.type === 'basic' && isStandalonePage(url)) {
             const copy = response.clone();
-            caches.open(SHELL_CACHE).then((cache) => cache.put(PAGE_CACHE_KEY, copy));
+            const own = response.clone();
+            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => Promise.all([
+              cache.put(PAGE_CACHE_KEY, copy),
+              cache.put(pageKey(url), own),
+            ])).catch(() => null));
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(PAGE_CACHE_KEY);
+          // Zuerst genau diese Seite (ab 1.16.1): Wer die App und einen Link
+          // nutzt, bekam offline sonst die zuletzt geoeffnete der beiden
+          const cached = (isStandalonePage(url) && await caches.match(pageKey(url)))
+            || await caches.match(PAGE_CACHE_KEY);
           return cached || new Response(
             '<!DOCTYPE html><meta charset="utf-8"><p>Keine Verbindung.</p>',
             { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
