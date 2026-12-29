@@ -275,6 +275,19 @@ $help = static function (string $anchor) use ($_): void {
         Hinweis: Wer das Gerät in der Hand hat, kann die gespeicherten Aufnahmen
         dann ohne Passwort anhören.
     </p>
+    <!-- ab 1.17.0 -->
+    <p>
+        <input type="checkbox" id="aa-offer-android" class="checkbox">
+        <label for="aa-offer-android">Android-App anbieten</label>
+    </p>
+    <p class="settings-hint">
+        Auf Android-Geräten bietet „App installieren“ – auch auf geteilten Links –
+        zusätzlich die eigene Android-App an: laden, installieren und die Freigabe
+        darin öffnen. Die Datei (APK) kommt von GitHub, nicht aus dem Play Store
+        und nicht von diesem Server; GitHub erfährt dabei wie bei jedem
+        Herunterladen die IP-Adresse des Geräts. Ausgeschaltet entfällt auch der
+        Hinweis auf neue Versionen in der Android-App.
+    </p>
     <p>
         <input type="checkbox" id="aa-transcode" class="checkbox">
         <label for="aa-transcode">Nicht abspielbare Formate beim Abspielen in MP3 umwandeln</label>

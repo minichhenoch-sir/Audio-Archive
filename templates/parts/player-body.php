@@ -60,6 +60,7 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
      data-from-admin="<?php echo $escape($_['fromAdmin'] ?? ''); ?>"
      data-name-rules="<?php echo $escape($_['nameRules'] ?? '[]'); ?>"
      data-offline-open="<?php echo $escape($_['offlineOpen'] ?? ''); ?>"
+     data-android-app-url="<?php echo $escape($_['androidAppUrl'] ?? ''); ?>"
      data-requesttoken="<?php echo $escape($_['requestToken']); ?>"
      data-embedded="<?php echo $escape($_['embedded']); ?>"
      data-standalone-url="<?php echo $escape($_['standaloneUrl']); ?>"
@@ -138,6 +139,12 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
       <button type="button" class="login-forgot" id="login-forgot" hidden>Passwort vergessen?</button>
       <p class="login-info" id="login-info" hidden></p>
     </form>
+    <!-- Eigene Android-App (ab 1.17.0): schon hier, sonst gaebe man das Passwort zweimal ein -->
+    <p class="login-android" id="login-android" hidden>
+      <span id="login-android-text">Lieber mit der Android-App?</span><br>
+      1. <a id="login-android-load" href="#" rel="noopener">App laden</a> &nbsp;
+      2. <a id="login-android-open" href="#">In der App öffnen</a>
+    </p>
   </div>
 </section>
 
@@ -351,6 +358,22 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
     <!-- Kurzanleitung "App installieren" fuer geteilte Links (ab 0.21.1, Vikunja #27) -->
     <section id="install-help" class="panel install-help" hidden>
       <h2 class="panel-title">Als App installieren</h2>
+      <!-- Eigene Android-App (ab 1.17.0), nur auf Android -->
+      <div id="android-app" class="android-app" hidden>
+        <h3 class="android-app-title">Android-App</h3>
+        <ol class="install-help-steps">
+          <li>
+            <a class="panel-button android-app-load" id="android-app-load" href="#" rel="noopener">App laden</a>
+            <span class="panel-hint">Die geladene Datei öffnen und installieren. Beim ersten Mal fragt Android, ob dein Browser Apps installieren darf.</span>
+          </li>
+          <li>
+            <a class="panel-button" id="android-app-open" href="#">In der App öffnen</a>
+            <span class="panel-hint" id="android-app-open-hint">Richtet diese Aufnahmen in der App ein.</span>
+          </li>
+        </ol>
+        <p class="panel-error" id="android-app-missing" role="alert" hidden>Die App ist auf diesem Gerät noch nicht installiert. Bitte zuerst laden und installieren.</p>
+        <h3 class="android-app-title">Oder ohne Herunterladen, direkt aus dem Browser</h3>
+      </div>
       <!-- Browser bietet die Installation selbst an (ab 0.39.0, Vikunja #27) -->
       <div id="install-now-row" class="panel-row" hidden>
         <button type="button" class="panel-button install-now" id="install-now">📲 Jetzt installieren</button>

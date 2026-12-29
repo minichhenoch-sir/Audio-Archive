@@ -179,6 +179,9 @@ class Admin implements ISettings {
             'offlineOpen' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, true
             ),
+            'offerAndroidApp' => $this->appConfig->getValueBool(
+                Application::APP_ID, Application::SETTING_OFFER_ANDROID_APP, true
+            ),
         ]);
 
         // Ueber addScript/addStyle eingebunden, nicht als eigenes <script>-Tag:

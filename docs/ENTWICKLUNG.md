@@ -2843,11 +2843,20 @@ Stand 1.16.0 nachgestellt (außer Monatswechsel und Offline-Speichern beim
 Weiterblättern). Nicht geprüft: Firefox, Safari, echter Server mit SMB,
 echtes Telefon.
 
-## Noch nicht veröffentlicht (geplant für 1.17.0)
+## 1.17.0: Android-App anbieten, Ordner direkt anhaken
+
+„App installieren“ zeigt auf Android zuerst die eigene App: „App laden“ (APK
+aus den GitHub-Releases, Tag `app-v<version>`) und „In der App öffnen“
+(`intent://open?url=…`, Schema `audioarchive`, Paket `de.audioarchive`). Android
+gibt einer APK nicht weiter, von welcher Seite sie kam – deshalb zwei Schritte.
+Fehlt die App, führt `browser_fallback_url` zurück auf die Seite (`#app-fehlt`).
+Schalter „Android-App anbieten“ (`offer_android_app`, ab Werk an). Version und
+Adresse: `Application::ANDROID_APP_VERSION`/`ANDROID_APP_URL`, bei jeder neuen
+APK anpassen; `api/app/config` meldet sie als `mobileApp`.
 
 Einstellungen → „Ordner im Ordnerbaum“: Unter einem abgewählten Ordner waren
 alle Häkchen gesperrt. Jetzt lässt sich jeder Ordner direkt anhaken: Der Weg
 dorthin wird mit eingeblendet, die Nachbarn kommen auf die Liste der
 ausgeblendeten (`usFolders.show()` in `js/app.js`). Gespeichert wird weiter nur,
 was ausgeblendet ist. Strich (`indeterminate`) = nicht alles darin sichtbar.
-Geprüft mit jsdom (neun Fälle), noch nicht im Browser.
+Geprüft mit jsdom (neun Fälle) und im Browser.

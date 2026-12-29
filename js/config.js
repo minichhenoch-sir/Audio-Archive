@@ -57,6 +57,8 @@ const AudioArchive = (() => {
     })(),
     // ab 0.39.0 (Vikunja #53): offline ohne Passwort/PIN
     offlineOpen: el.dataset.offlineOpen === '1',
+    // APK der Android-App, leer = nicht anbieten (ab 1.17.0)
+    androidAppUrl: el.dataset.androidAppUrl || '',
     requestToken: el.dataset.requesttoken || '',
     standaloneUrl: el.dataset.standaloneUrl || '',
     nextcloudUrl: el.dataset.nextcloudUrl || '',

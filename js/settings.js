@@ -33,6 +33,7 @@
   const userShares = el('aa-user-shares');
   const featureOffline = el('aa-feature-offline');
   const offlineOpen = el('aa-offline-open');
+  const offerAndroid = el('aa-offer-android');
   const sortDefault = el('aa-sort-default');
   const showFolderCount = el('aa-show-folder-count'); // ab 0.30.0 (Vikunja #42)
   // Anzeige in der Liste, Namen, Sternfarbe (ab 0.33.0, Vikunja #50, #44, #3)
@@ -62,6 +63,7 @@
   userShares.checked = state.userShares !== false;
   featureOffline.checked = state.featureOffline !== false;
   offlineOpen.checked = state.offlineOpen !== false;
+  offerAndroid.checked = state.offerAndroidApp !== false;
   sortDefault.value = ['newest', 'random'].includes(state.sortDefault) ? state.sortDefault : 'name';
   showFolderCount.checked = state.showFolderCount === true;
   showFolderDate.checked = state.showFolderDate !== false;
@@ -134,6 +136,7 @@
       userShares: userShares.checked,
       featureOffline: featureOffline.checked,
       offlineOpen: offlineOpen.checked,
+      offerAndroidApp: offerAndroid.checked,
       sortDefault: sortDefault.value,
       showFolderCount: showFolderCount.checked,
       showFolderDate: showFolderDate.checked,

@@ -125,6 +125,11 @@ class AppController extends Controller {
             ],
             'userSettings' => $flag($p['userSettings']),
             'adminStyleOffered' => $flag($p['adminStyleOffered']),
+            // Neueste Android-App (ab 1.17.0): aeltere Fassungen zeigen einen Hinweis
+            'mobileApp' => $p['androidAppUrl'] === '' ? null : [
+                'version' => Application::ANDROID_APP_VERSION,
+                'url' => $p['androidAppUrl'],
+            ],
             'share' => null,
         ];
 

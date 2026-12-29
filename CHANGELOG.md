@@ -4,7 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
-## Unreleased
+## 1.17.0 – 2026-12-29
+
+### Added
+- Android app: on Android devices “App installieren” – also on shared links –
+  offers the separate Android app (APK from the GitHub releases) and opens the
+  share in it. Passwords are never part of that link. Admins can switch this
+  off under “Funktionen”
+- API: `mobileApp` in `api/app/config` tells the Android app about its latest
+  version
 
 ### Changed
 - Settings, folder tree: a folder inside a hidden folder can be ticked

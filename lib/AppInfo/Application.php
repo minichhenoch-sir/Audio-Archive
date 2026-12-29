@@ -203,6 +203,15 @@ class Application extends App implements IBootstrap {
     public const SETTING_FEATURE_DOWNLOAD = 'feature_download';
     /** Offline Gespeichertes ohne Passwort/PIN oeffnen (ab 0.39.0, Vikunja #53) */
     public const SETTING_OFFLINE_OPEN = 'offline_open';
+    /** Android-App auf Geraeten mit Android anbieten (ab 1.17.0) */
+    public const SETTING_OFFER_ANDROID_APP = 'offer_android_app';
+    /**
+     * Fassung der Android-App, die angeboten wird. Bei jeder neuen APK beide
+     * Zeilen anpassen - daran erkennt die App auch, dass es ein Update gibt.
+     */
+    public const ANDROID_APP_VERSION = '0.5.0';
+    public const ANDROID_APP_URL = 'https://github.com/minichhenoch-sir/Audio-Archive/releases/download/'
+        . 'app-v' . self::ANDROID_APP_VERSION . '/audioarchive-app-' . self::ANDROID_APP_VERSION . '.apk';
 
     /*
      * Frueher: "BETA"-Schild neben dem Titel (bis 0.30 auch der Textstreifen,

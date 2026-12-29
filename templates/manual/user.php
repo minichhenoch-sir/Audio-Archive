@@ -105,6 +105,18 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
       <?php } ?>
     </tbody>
   </table>
+  <h3>Android-App <?php echo $opt('androidApp'); ?></h3>
+  <p>Für Android gibt es zusätzlich eine eigene App (ab Android 7). Sie lädt Aufnahmen voraus, hält Ordner aktuell und hat
+  Weiterhören, Einschlaf-Timer, Lesezeichen und Android Auto. So richtest du sie ein:</p>
+  <ol>
+    <li>Den Link am Android-Gerät öffnen und oben auf <strong>„App installieren“</strong> tippen.</li>
+    <li><strong>„App laden“</strong> – die geladene Datei öffnen und installieren. Android fragt beim ersten Mal,
+      ob dein Browser Apps installieren darf; die App kommt nicht aus dem Play Store.</li>
+    <li>Zurück im Browser auf <strong>„In der App öffnen“</strong> und in der App auf <strong>„Weiter“</strong> tippen.
+      Hat der Link ein Passwort, gibst du es dort einmal ein. Mit Nextcloud-Konto bestätigst du den Zugriff einmal im Browser.</li>
+  </ol>
+  <p>Gibt es eine neue Version, steht oben in der App ein Hinweis zum Laden.</p>
+  <h3>Aus dem Browser installiert</h3>
   <p>In der installierten App fehlt die Browserleiste. Zum Neuladen gibt es deshalb oben
   den Knopf <strong>„Seite neu laden“</strong> (kreisförmiger Pfeil). Am Telefon geht es auch so: ganz oben in der
   Liste mit dem Finger <strong>nach unten ziehen</strong> und loslassen, sobald der Pfeil hell wird. Nach dem Neuladen

@@ -241,6 +241,48 @@
     installHelp.scrollIntoView({ block: 'nearest' });
   }
 
+  /*
+   * Eigene Android-App (ab 1.17.0): Android verraet einer frisch
+   * installierten APK nicht, von welcher Seite sie kam. Deshalb zwei
+   * Schritte: laden, dann "In der App oeffnen" - die Adresse dieser Seite
+   * geht an die App (audioarchive://open?url=...). Ein Passwort steht nie
+   * darin. Fehlt die App, bleibt der Browser hier und sagt das (#app-fehlt).
+   */
+  const androidBox = document.getElementById('android-app');
+  const offersAndroidApp = !!androidBox && !!AudioArchive.androidAppUrl
+    && /Android/i.test(navigator.userAgent || '') && !AudioArchive.isEmbedded() && !runsAsInstalledApp;
+  if (offersAndroidApp) {
+    const page = location.origin + location.pathname;
+    const missing = document.getElementById('android-app-missing');
+    const showMissing = () => {
+      if (location.hash !== '#app-fehlt') return;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* egal */ }
+      missing.hidden = false;
+      document.getElementById('login-android-text').textContent
+        = 'Die Android-App ist hier noch nicht installiert. Bitte zuerst laden.';
+      openInstallPanel();
+    };
+    document.getElementById('android-app-load').href = AudioArchive.androidAppUrl;
+    const open = document.getElementById('android-app-open');
+    open.href = 'intent://open?url=' + encodeURIComponent(page)
+      + '#Intent;scheme=audioarchive;package=de.audioarchive;S.browser_fallback_url='
+      + encodeURIComponent(page + location.search + '#app-fehlt') + ';end';
+    open.addEventListener('click', () => { missing.hidden = true; });
+    document.getElementById('login-android-load').href = AudioArchive.androidAppUrl;
+    document.getElementById('login-android-open').href = open.href;
+    document.getElementById('login-android').hidden = false;
+    if (AudioArchive.publicToken && !AudioArchive.openAccess) {
+      document.getElementById('android-app-open-hint').textContent
+        = 'Richtet diese Aufnahmen in der App ein. Das Passwort gibst du dort einmal ein.';
+    } else if (!AudioArchive.publicToken) {
+      document.getElementById('android-app-open-hint').textContent
+        = 'Richtet dein Nextcloud-Konto in der App ein. Den Zugriff bestätigst du einmal im Browser.';
+    }
+    androidBox.hidden = false;
+    window.addEventListener('hashchange', showMissing);
+    window.setTimeout(showMissing, 0);
+  }
+
   if (installNow) {
     installNow.addEventListener('click', () => { runInstallPrompt(); });
   }
@@ -252,19 +294,21 @@
     } else if (!runsAsInstalledApp) {
       // Ohne eigenen Installieren-Dialog: Knopf mit Anleitung (wie bisher auf
       // geteilten Links, ab 0.39.0 auch angemeldet ohne Nextcloud-Leiste)
-      if (!canPromptInstall && installHelp) installBtn.hidden = false;
+      if ((!canPromptInstall || offersAndroidApp) && installHelp) installBtn.hidden = false;
 
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
         installBtn.hidden = false;
+        if (offersAndroidApp && !installHelp.hidden) openInstallPanel(); // jetzt mit Direkt-Knopf
         // Vom Knopf in Nextcloud hierher gekommen: gleich anbieten
         if (wantsInstall) openInstallPanel();
       });
 
       installBtn.addEventListener('click', async (event) => {
         event.preventDefault();
-        if (await runInstallPrompt()) return;
+        // Android: erst waehlen lassen, App oder Browser-Installation
+        if (!offersAndroidApp && await runInstallPrompt()) return;
         if (installHelp) {
           if (installHelp.hidden) openInstallPanel(); else installHelp.hidden = true;
         }
@@ -281,7 +325,7 @@
       if (wantsInstall) {
         window.setTimeout(() => {
           if (!installPrompt && installHelp && installHelp.hidden) openInstallPanel();
-        }, canPromptInstall ? 4000 : 300);
+        }, canPromptInstall && !offersAndroidApp ? 4000 : 300);
       }
     }
   }

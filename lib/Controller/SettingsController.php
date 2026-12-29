@@ -158,6 +158,7 @@ class SettingsController extends Controller {
         ?array $extraSources = null,
         ?array $shareGroups = null,
         ?bool $offlineOpen = null,
+        ?bool $offerAndroidApp = null,
     ): DataResponse {
 
         // ---------- Quellordner ----------
@@ -380,6 +381,11 @@ class SettingsController extends Controller {
         if ($offlineOpen !== null) {
             $this->appConfig->setValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, $offlineOpen
+            );
+        }
+        if ($offerAndroidApp !== null) {
+            $this->appConfig->setValueBool(
+                Application::APP_ID, Application::SETTING_OFFER_ANDROID_APP, $offerAndroidApp
             );
         }
         if ($rememberDays !== null) {

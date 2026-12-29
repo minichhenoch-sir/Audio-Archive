@@ -124,6 +124,7 @@ class ManualContent {
         return [
             'favoriten' => $bool(Application::SETTING_FEATURE_FAVORITES, true),
             'offline' => $bool(Application::SETTING_FEATURE_OFFLINE, true),
+            'androidApp' => $bool(Application::SETTING_OFFER_ANDROID_APP, true),
             'offlineOhnePasswort' => $bool(Application::SETTING_OFFLINE_OPEN, true),
             'kommentare' => $comments,
             'bewertung' => $comments && $bool(Application::SETTING_FEATURE_RATING, true),
