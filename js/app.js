@@ -242,42 +242,131 @@
   }
 
   /*
-   * Eigene Android-App (ab 1.17.0): Android verraet einer frisch
-   * installierten APK nicht, von welcher Seite sie kam. Deshalb zwei
-   * Schritte: laden, dann "In der App oeffnen" - die Adresse dieser Seite
-   * geht an die App (audioarchive://open?url=...). Ein Passwort steht nie
-   * darin. Fehlt die App, bleibt der Browser hier und sagt das (#app-fehlt).
+   * Eigene Android-App (ab 1.18.0 gefuehrt): Die Seite laedt die APK selbst
+   * vom eigenen Server und zeigt den Fortschritt. Der Server legt den Link
+   * und - bei Zugang - einen Einmal-Code hinein, die App ist nach dem ersten
+   * Oeffnen angemeldet. Die Installation selbst darf keine Webseite
+   * starten: "Jetzt installieren" gibt die fertige Datei an den Browser,
+   * "Oeffnen" tippt man dort.
    */
   const androidBox = document.getElementById('android-app');
   const offersAndroidApp = !!androidBox && !!AudioArchive.androidAppUrl
     && /Android/i.test(navigator.userAgent || '') && !AudioArchive.isEmbedded() && !runsAsInstalledApp;
+  let startAndroidApp = null;
+  let androidAppAfterLogin = false;
   if (offersAndroidApp) {
+    const el = (name) => document.getElementById('android-app-' + name);
     const page = location.origin + location.pathname;
-    const missing = document.getElementById('android-app-missing');
+    const missing = el('missing');
     const showMissing = () => {
       if (location.hash !== '#app-fehlt') return;
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* egal */ }
       missing.hidden = false;
       document.getElementById('login-android-text').textContent
-        = 'Die Android-App ist hier noch nicht installiert. Bitte zuerst laden.';
+        = 'Die Android-App ist hier noch nicht installiert. Gib oben das Passwort ein und tippe auf „Anmelden und App installieren“.';
       openInstallPanel();
     };
-    document.getElementById('android-app-load').href = AudioArchive.androidAppUrl;
-    const open = document.getElementById('android-app-open');
-    open.href = 'intent://open?url=' + encodeURIComponent(page)
+    const openUrl = 'intent://open?url=' + encodeURIComponent(page)
       + '#Intent;scheme=audioarchive;package=de.audioarchive;S.browser_fallback_url='
       + encodeURIComponent(page + location.search + '#app-fehlt') + ';end';
-    open.addEventListener('click', () => { missing.hidden = true; });
-    document.getElementById('login-android-load').href = AudioArchive.androidAppUrl;
-    document.getElementById('login-android-open').href = open.href;
-    document.getElementById('login-android').hidden = false;
-    if (AudioArchive.publicToken && !AudioArchive.openAccess) {
-      document.getElementById('android-app-open-hint').textContent
-        = 'Richtet diese Aufnahmen in der App ein. Das Passwort gibst du dort einmal ein.';
-    } else if (!AudioArchive.publicToken) {
-      document.getElementById('android-app-open-hint').textContent
-        = 'Richtet dein Nextcloud-Konto in der App ein. Den Zugriff bestätigst du einmal im Browser.';
+    [el('open'), el('open-failed'), document.getElementById('login-android-open')].forEach((a) => {
+      a.href = openUrl;
+      a.addEventListener('click', () => { missing.hidden = true; });
+    });
+    el('direct').href = AudioArchive.androidAppUrl;
+    if (!AudioArchive.publicToken) {
+      el('done').textContent = 'Bestätige dort einmal den Zugriff auf dein Nextcloud-Konto.';
     }
+
+    const show = (name) => {
+      ['start', 'loading', 'ready', 'failed'].forEach((n) => { el(n).hidden = n !== name; });
+      if (name !== 'ready') el('guide').hidden = true;
+      installHelp.classList.add('is-app-install');
+    };
+    let file = null; // blob:-Adresse der geladenen APK
+    let fileName = 'Audio-Archive.apk';
+    let running = null;
+
+    startAndroidApp = async () => {
+      if (running) return;
+      missing.hidden = true;
+      show('loading');
+      const status = el('status');
+      const bar = el('progress');
+      status.textContent = 'Wird vorbereitet …';
+      bar.removeAttribute('value');
+      const control = new AbortController();
+      running = control;
+      try {
+        const res = await fetch(AudioArchive.api('app/apk')
+          + (AudioArchive.publicToken ? '?s=' + encodeURIComponent(AudioArchive.publicToken) : ''),
+        { credentials: 'same-origin', cache: 'no-store', signal: control.signal });
+        if (!res.ok || !res.body) {
+          const data = await res.json().catch(() => null);
+          throw new Error((data && data.error) || '');
+        }
+        const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '');
+        if (name) fileName = name[1];
+        const total = Number(res.headers.get('Content-Length')) || 0;
+        const mb = (n) => Math.round(n / 1048576);
+        const parts = [];
+        let got = 0;
+        const reader = res.body.getReader();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value);
+          got += value.length;
+          if (total) {
+            const percent = Math.min(100, Math.floor(got / total * 100));
+            bar.value = percent;
+            status.textContent = percent + ' % geladen (' + mb(got) + ' von ' + mb(total) + ' MB)';
+          } else {
+            status.textContent = mb(got) + ' MB geladen';
+          }
+        }
+        if (total && got !== total) throw new Error('');
+        if (file) URL.revokeObjectURL(file);
+        file = URL.createObjectURL(new Blob(parts, { type: 'application/vnd.android.package-archive' }));
+        show('ready');
+      } catch (err) {
+        if (control.signal.aborted) {
+          show('start');
+        } else {
+          // Meldungen des Netzwerks sind englisch - nur eigene zeigen
+          el('error').textContent = (!(err instanceof TypeError) && err.message)
+            || 'Das Laden wurde unterbrochen. Bitte die Verbindung prüfen.';
+          show('failed');
+        }
+      } finally {
+        running = null;
+      }
+    };
+    // Der Weg ueber den Browser bleibt, aber eingeklappt: ein Weg reicht den meisten
+    installHelp.classList.add('is-app-install');
+    el('other').addEventListener('click', () => { installHelp.classList.remove('is-app-install'); });
+    el('load').addEventListener('click', () => { startAndroidApp(); });
+    el('retry').addEventListener('click', () => { startAndroidApp(); });
+    el('cancel').addEventListener('click', () => { if (running) running.abort(); });
+    el('install').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = file;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      el('guide').hidden = false;
+      el('install').textContent = 'Noch einmal versuchen';
+      el('guide').scrollIntoView({ block: 'nearest' });
+    });
+
+    // Anmelde-Bildschirm: anmelden, danach laedt die App von selbst
+    document.getElementById('login-android-load').addEventListener('click', () => {
+      androidAppAfterLogin = true;
+      loginForm.requestSubmit();
+      if (!loginForm.checkValidity()) androidAppAfterLogin = false;
+    });
+    document.getElementById('login-android').hidden = false;
     androidBox.hidden = false;
     window.addEventListener('hashchange', showMissing);
     window.setTimeout(showMissing, 0);
@@ -2276,6 +2365,10 @@
         setOfflineLocked(false);
         loginPassword.value = '';
         showMain();
+        if (androidAppAfterLogin && startAndroidApp) {
+          openInstallPanel();
+          startAndroidApp();
+        }
       } else {
         loginError.textContent = data.error || 'Anmeldung fehlgeschlagen.';
         loginError.hidden = false;
@@ -2293,6 +2386,7 @@
       loginError.textContent = 'Verbindung zum Server fehlgeschlagen.';
       loginError.hidden = false;
     } finally {
+      androidAppAfterLogin = false;
       loginSubmit.disabled = false;
       loginSubmit.textContent = 'Anmelden';
     }

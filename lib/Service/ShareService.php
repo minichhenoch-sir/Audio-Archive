@@ -156,6 +156,7 @@ class ShareService {
         private IGroupManager $groupManager,
         private RememberLogin $remember,
         private AccountService $accounts,
+        private AppKeys $appKeys,
     ) {
     }
 
@@ -740,6 +741,65 @@ class ShareService {
         return true;
     }
 
+    // ------------------------------------------------------------------
+    // Android-App (ab 1.18.0, siehe AppKeys)
+    // ------------------------------------------------------------------
+
+    /**
+     * Einmal-Code fuer die App. Leer, wenn der Aufrufer selbst keinen Zugang
+     * hat, keiner noetig ist (Link ohne Passwort) oder - bei Links mit
+     * Konten - der Ersteller zusieht, der kein eigenes Konto hat.
+     */
+    public function createAppCode(array $share): string {
+        if ((!$share['accounts'] && !$share['hasPassword']) || !$this->hasAccess($share)) {
+            return '';
+        }
+        $accountId = 0;
+        if ($share['accounts']) {
+            $map = $this->session->get(self::ACCOUNT_KEY);
+            $accountId = (int)(is_array($map) ? ($map[$share['token']] ?? 0) : 0);
+        }
+        $hash = $this->appKeyHash($share, $accountId);
+        return $hash === '' ? '' : $this->appKeys->createCode($share['id'], $accountId, $hash);
+    }
+
+    /** Code einloesen: meldet an und liefert den Geraeteschluessel, sonst null. */
+    public function redeemAppCode(array $share, string $code): ?string {
+        $key = $this->appKeys->takeCode($share['id'], $code);
+        if ($key === null || !$this->loginAppKey($share, $key)) {
+            return null;
+        }
+        return $this->appKeys->createDevice($share['id'], $key['accountId'],
+            $this->appKeyHash($share, $key['accountId']));
+    }
+
+    /** Neuanmeldung der App mit ihrem Geraeteschluessel. */
+    public function tryDeviceLogin(array $share, string $device): bool {
+        $key = $this->appKeys->useDevice($share['id'], $device);
+        return $key !== null && $this->loginAppKey($share, $key);
+    }
+
+    private function loginAppKey(array $share, array $key): bool {
+        $hash = $this->appKeyHash($share, $key['accountId']);
+        if ($hash === '' || !hash_equals(AppKeys::fingerprint($hash), $key['fingerprint'])) {
+            return false;
+        }
+        if ($share['accounts']) {
+            $this->setAccountSession($share, $this->accounts->find($share['id'], $key['accountId']));
+        } else {
+            $this->setPasswordSession($share);
+        }
+        return true;
+    }
+
+    /** Passwort-Hash, an dem ein Schluessel haengt; leer = gilt hier nicht. */
+    private function appKeyHash(array $share, int $accountId): string {
+        if (!$share['accounts']) {
+            return $accountId === 0 ? (string)$share['passwordHash'] : '';
+        }
+        return $accountId > 0 ? (string)($this->accounts->find($share['id'], $accountId)['passwordHash'] ?? '') : '';
+    }
+
     public function logout(array $share): void {
         $this->remember->forget('share', $share['token']);
         $map = $this->session->get(self::ACCOUNT_KEY);
@@ -853,8 +913,8 @@ class ShareService {
     public function delete(array $share): void {
         // Konten und Statistik gehoeren zur Freigabe (ab 1.7.0)
         $this->accounts->deleteForShare($share['id']);
-        // Beide Statistik-Tabellen (ab 1.16.1) - die nach Tag und Stunde blieb vorher stehen
-        foreach ([StatsService::TABLE, StatsService::TIME_TABLE] as $table) {
+        // Beide Statistik-Tabellen (ab 1.16.1), Schluessel der App (ab 1.18.0) - die nach Tag und Stunde blieb vorher stehen
+        foreach ([StatsService::TABLE, StatsService::TIME_TABLE, AppKeys::TABLE] as $table) {
             $qb = $this->db->getQueryBuilder();
             $qb->delete($table)
                 ->where($qb->expr()->eq('share_id', $qb->createNamedParameter($share['id'], IQueryBuilder::PARAM_INT)));

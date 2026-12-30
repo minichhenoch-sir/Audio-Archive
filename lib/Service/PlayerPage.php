@@ -398,7 +398,7 @@ class PlayerPage {
             'offlineOpen' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFLINE_OPEN, true
             ) ? '1' : '',
-            // Android-App (ab 1.17.0): Adresse der APK, leer = nicht anbieten
+            // Android-App (ab 1.17.0): Adresse bei GitHub, leer = nicht anbieten
             'androidAppUrl' => $this->appConfig->getValueBool(
                 Application::APP_ID, Application::SETTING_OFFER_ANDROID_APP, true
             ) ? Application::ANDROID_APP_URL : '',

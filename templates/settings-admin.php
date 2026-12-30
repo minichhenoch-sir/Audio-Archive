@@ -282,11 +282,12 @@ $help = static function (string $anchor) use ($_): void {
     </p>
     <p class="settings-hint">
         Auf Android-Geräten bietet „App installieren“ – auch auf geteilten Links –
-        zusätzlich die eigene Android-App an: laden, installieren und die Freigabe
-        darin öffnen. Die Datei (APK) kommt von GitHub, nicht aus dem Play Store
-        und nicht von diesem Server; GitHub erfährt dabei wie bei jedem
-        Herunterladen die IP-Adresse des Geräts. Ausgeschaltet entfällt auch der
-        Hinweis auf neue Versionen in der Android-App.
+        zusätzlich die eigene Android-App an: laden mit Fortschrittsanzeige, installieren
+        und die Freigabe darin öffnen. Wer sich am Link schon angemeldet hat, ist auch
+        in der App angemeldet; die geladene Datei enthält dafür einen Code, der einmal
+        und höchstens 24 Stunden gilt. Dieser Server holt die Datei (APK, rund 58 MB)
+        je Version einmal von GitHub und gibt sie dann selbst aus. Ausgeschaltet
+        entfallen auch neue Versionen für die Android-App.
     </p>
     <p>
         <input type="checkbox" id="aa-transcode" class="checkbox">

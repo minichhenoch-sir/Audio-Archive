@@ -24,6 +24,9 @@ return [
 
         // Grundwerte fuer die Handy-App (ab 1.10.0)
         ['name' => 'app#config', 'url' => '/api/app/config', 'verb' => 'GET'],
+        // Android-App vom eigenen Server, mit Freigabe und Einmal-Code (ab 1.18.0)
+        ['name' => 'app#apk', 'url' => '/api/app/apk', 'verb' => 'GET'],
+        ['name' => 'app#login', 'url' => '/api/app/login', 'verb' => 'POST'],
 
         // Aufnahmen: Ordnerliste und Ausgabe der Audiodateien.
         // Beide sind oeffentlich erreichbar, pruefen den Zugang aber selbst

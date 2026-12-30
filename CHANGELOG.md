@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.18.0 – 2026-12-30
+
+### Added
+- Android app: guided installation on the page itself – progress bar while
+  loading, “Jetzt installieren”, then illustrated steps for the messages of
+  browser and Android
+- Android app: signed in after the first start. When somebody with access to a
+  shared link loads the app, it carries that link and a code that is valid for
+  24 hours and one sign-in. The password is never part of the file
+- Login page on Android: “Anmelden und App installieren”
+- The Android app (0.6.0 and later) loads its updates from this server
+
+### Changed
+- The APK is delivered by this server, which fetches it once per version from
+  GitHub and verifies its checksum. If that is not possible, the page links to
+  GitHub as before
+- New table `audioarchive_app_keys` (codes and device keys, only as hashes).
+  Changing the password of a link or deleting it makes them invalid
+
 ## 1.17.0 – 2026-12-29
 
 ### Added

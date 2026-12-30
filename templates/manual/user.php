@@ -109,13 +109,22 @@ $on = static fn (string $key) => $features === null ? null : ($features[$key] ??
   <p>Für Android gibt es zusätzlich eine eigene App (ab Android 7). Sie lädt Aufnahmen voraus, hält Ordner aktuell und hat
   Weiterhören, Einschlaf-Timer, Lesezeichen und Android Auto. So richtest du sie ein:</p>
   <ol>
-    <li>Den Link am Android-Gerät öffnen und oben auf <strong>„App installieren“</strong> tippen.</li>
-    <li><strong>„App laden“</strong> – die geladene Datei öffnen und installieren. Android fragt beim ersten Mal,
-      ob dein Browser Apps installieren darf; die App kommt nicht aus dem Play Store.</li>
-    <li>Zurück im Browser auf <strong>„In der App öffnen“</strong> und in der App auf <strong>„Weiter“</strong> tippen.
-      Hat der Link ein Passwort, gibst du es dort einmal ein. Mit Nextcloud-Konto bestätigst du den Zugriff einmal im Browser.</li>
+    <li>Den Link am Android-Gerät öffnen. Hat er ein Passwort, gib es ein und tippe auf
+      <strong>„Anmelden und App installieren“</strong>. Sonst oben auf <strong>„App installieren“</strong>
+      und dann auf <strong>„App laden“</strong> tippen.</li>
+    <li>Ein Balken zeigt, wie weit die App geladen ist. Danach auf <strong>„Jetzt installieren“</strong> tippen
+      und in der Meldung des Browsers auf <strong>„Öffnen“</strong>.</li>
+    <li>Beim ersten Mal fragt Android, ob du dieser Quelle vertraust; die App kommt nicht aus dem Play Store.
+      Tippe auf <strong>„Einstellungen“</strong>, schalte den Schalter ein, geh zurück und tippe auf
+      <strong>„Installieren“</strong>.</li>
+    <li>Auf <strong>„Öffnen“</strong> tippen – die Aufnahmen sind eingerichtet, das Passwort brauchst du nicht noch einmal.
+      Mit Nextcloud-Konto bestätigst du den Zugriff einmal im Browser.</li>
   </ol>
-  <p>Gibt es eine neue Version, steht oben in der App ein Hinweis zum Laden.</p>
+  <p>Die geladene Datei meldet nur einmal und nur innerhalb von 24 Stunden automatisch an. Später oder auf einem
+  zweiten Gerät fragt die App nach dem Passwort. Hast du die App schon, tippe auf der Seite auf
+  <strong>„In der App öffnen“</strong>.</p>
+  <p>Gibt es eine neue Version, steht oben in der App ein Hinweis. Tippe dort auf <strong>„Laden“</strong> und
+  danach auf <strong>„Installieren“</strong>; beim ersten Mal erlaubst du auch hier einmal die Quelle.</p>
   <h3>Aus dem Browser installiert</h3>
   <p>In der installierten App fehlt die Browserleiste. Zum Neuladen gibt es deshalb oben
   den Knopf <strong>„Seite neu laden“</strong> (kreisförmiger Pfeil). Am Telefon geht es auch so: ganz oben in der

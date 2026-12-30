@@ -206,10 +206,11 @@ class Application extends App implements IBootstrap {
     /** Android-App auf Geraeten mit Android anbieten (ab 1.17.0) */
     public const SETTING_OFFER_ANDROID_APP = 'offer_android_app';
     /**
-     * Fassung der Android-App, die angeboten wird. Bei jeder neuen APK beide
-     * Zeilen anpassen - daran erkennt die App auch, dass es ein Update gibt.
+     * Fassung der Android-App, die angeboten wird. Bei jeder neuen APK Version
+     * und Pruefsumme (sha256 der APK) anpassen - daran erkennt die App auch, dass es ein Update gibt.
      */
-    public const ANDROID_APP_VERSION = '0.5.0';
+    public const ANDROID_APP_VERSION = '0.6.0';
+    public const ANDROID_APP_SHA256 = '4ff7c2c1b4ca5c7d4cbe9b26afb82dfb6166e4f6e077636296ab8186304f0138';
     public const ANDROID_APP_URL = 'https://github.com/minichhenoch-sir/Audio-Archive/releases/download/'
         . 'app-v' . self::ANDROID_APP_VERSION . '/audioarchive-app-' . self::ANDROID_APP_VERSION . '.apk';
 

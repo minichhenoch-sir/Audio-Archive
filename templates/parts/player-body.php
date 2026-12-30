@@ -139,12 +139,11 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
       <button type="button" class="login-forgot" id="login-forgot" hidden>Passwort vergessen?</button>
       <p class="login-info" id="login-info" hidden></p>
     </form>
-    <!-- Eigene Android-App (ab 1.17.0): schon hier, sonst gaebe man das Passwort zweimal ein -->
-    <p class="login-android" id="login-android" hidden>
-      <span id="login-android-text">Lieber mit der Android-App?</span><br>
-      1. <a id="login-android-load" href="#" rel="noopener">App laden</a> &nbsp;
-      2. <a id="login-android-open" href="#">In der App öffnen</a>
-    </p>
+    <!-- Eigene Android-App (ab 1.18.0): mit dem Passwort anmelden, dann laedt sie sich selbst -->
+    <div class="login-android" id="login-android" hidden>
+      <button type="button" class="login-android-button" id="login-android-load">Anmelden und App installieren</button>
+      <p id="login-android-text">Schon installiert? <a id="login-android-open" href="#">In der App öffnen</a></p>
+    </div>
   </div>
 </section>
 
@@ -358,21 +357,52 @@ $rootClasses[] = 'aa-star-' . (in_array($_['starColor'] ?? '', ['accent', 'yello
     <!-- Kurzanleitung "App installieren" fuer geteilte Links (ab 0.21.1, Vikunja #27) -->
     <section id="install-help" class="panel install-help" hidden>
       <h2 class="panel-title">Als App installieren</h2>
-      <!-- Eigene Android-App (ab 1.17.0), nur auf Android -->
+      <!-- Eigene Android-App, nur auf Android (ab 1.18.0 mit Ladebalken und gefuehrten Schritten) -->
       <div id="android-app" class="android-app" hidden>
         <h3 class="android-app-title">Android-App</h3>
-        <ol class="install-help-steps">
+        <p class="panel-error" id="android-app-missing" role="alert" hidden>Die App ist auf diesem Gerät noch nicht installiert.</p>
+        <div id="android-app-start">
+          <button type="button" class="panel-button android-app-main" id="android-app-load">App laden</button>
+          <p class="panel-hint" id="android-app-hint">Danach führt dich diese Seite durch die Installation.</p>
+          <p class="panel-hint">Schon installiert? <a id="android-app-open" href="#">In der App öffnen</a></p>
+        </div>
+        <div id="android-app-loading" hidden>
+          <p class="android-app-status" id="android-app-status" role="status">Wird vorbereitet …</p>
+          <progress id="android-app-progress" max="100" aria-label="App wird geladen"></progress>
+          <button type="button" class="link-button" id="android-app-cancel">Abbrechen</button>
+        </div>
+        <div id="android-app-ready" hidden>
+          <p class="android-app-status">✓ Die App ist geladen.</p>
+          <button type="button" class="panel-button android-app-main" id="android-app-install">Jetzt installieren</button>
+        </div>
+        <ol class="android-app-guide" id="android-app-guide" hidden>
           <li>
-            <a class="panel-button android-app-load" id="android-app-load" href="#" rel="noopener">App laden</a>
-            <span class="panel-hint">Die geladene Datei öffnen und installieren. Beim ersten Mal fragt Android, ob dein Browser Apps installieren darf.</span>
+            <span>Der Browser meldet die fertige Datei. Tippe dort auf <strong>„Öffnen“</strong>.
+              Fragt er vorher nach, wähle „Trotzdem herunterladen“.</span>
+            <span class="aa-mock" aria-hidden="true"><i>Audio-Archive.apk</i><b>Öffnen</b></span>
           </li>
           <li>
-            <a class="panel-button" id="android-app-open" href="#">In der App öffnen</a>
-            <span class="panel-hint" id="android-app-open-hint">Richtet diese Aufnahmen in der App ein.</span>
+            <span>Nur beim ersten Mal: Android fragt, ob du dieser Quelle vertraust. Tippe auf
+              <strong>„Einstellungen“</strong>, schalte den Schalter ein und geh <strong>zurück</strong>.</span>
+            <span class="aa-mock" aria-hidden="true"><i>Dieser Quelle vertrauen</i><em></em></span>
+          </li>
+          <li>
+            <span>Tippe auf <strong>„Installieren“</strong>.</span>
+            <span class="aa-mock" aria-hidden="true"><i>Audio Archive</i><b>Installieren</b></span>
+          </li>
+          <li>
+            <span>Tippe auf <strong>„Öffnen“</strong>. <span id="android-app-done">Die Aufnahmen sind dann schon eingerichtet.</span></span>
+            <span class="aa-mock" aria-hidden="true"><i>App installiert</i><b>Öffnen</b></span>
           </li>
         </ol>
-        <p class="panel-error" id="android-app-missing" role="alert" hidden>Die App ist auf diesem Gerät noch nicht installiert. Bitte zuerst laden und installieren.</p>
-        <h3 class="android-app-title">Oder ohne Herunterladen, direkt aus dem Browser</h3>
+        <div id="android-app-failed" hidden>
+          <p class="panel-error" id="android-app-error" role="alert"></p>
+          <button type="button" class="panel-button" id="android-app-retry">Erneut versuchen</button>
+          <p class="panel-hint">Klappt es weiter nicht: <a id="android-app-direct" href="#" rel="noopener">Datei direkt laden</a>,
+            installieren und danach hier auf „In der App öffnen“ tippen.</p>
+          <p class="panel-hint"><a id="android-app-open-failed" href="#">In der App öffnen</a></p>
+        </div>
+        <button type="button" class="link-button android-app-other" id="android-app-other">Lieber ohne Herunterladen, direkt aus dem Browser?</button>
       </div>
       <!-- Browser bietet die Installation selbst an (ab 0.39.0, Vikunja #27) -->
       <div id="install-now-row" class="panel-row" hidden>

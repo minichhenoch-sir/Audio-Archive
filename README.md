@@ -20,7 +20,8 @@ including listeners without a Nextcloud account.
 - Installable as an app (PWA) on phones and desktops; save folders for
   offline listening
 - Optional Android app (APK in the releases, tag `app-v…`), offered on Android
-  devices; can be switched off by the admin
+  devices: guided installation with progress bar, already signed in to the
+  shared link afterwards; can be switched off by the admin
 - Links that users create in the app for any folder (password, expiry date,
   own design, offline/download on or off, display names for files and
   folders – set up with a builder, dates in any format and language)

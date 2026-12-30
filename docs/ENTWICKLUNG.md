@@ -2860,3 +2860,31 @@ dorthin wird mit eingeblendet, die Nachbarn kommen auf die Liste der
 ausgeblendeten (`usFolders.show()` in `js/app.js`). Gespeichert wird weiter nur,
 was ausgeblendet ist. Strich (`indeterminate`) = nicht alles darin sichtbar.
 Geprüft mit jsdom (neun Fälle) und im Browser.
+
+## 1.18.0: App-Installation geführt, gleich angemeldet
+
+Ziel: Leute mit wenig Kenntnissen sollen die Android-App installieren können.
+
+- **APK vom eigenen Server** (`GET api/app/apk?s=<token>`): `MobileApp` holt sie
+  einmal je Version von GitHub (Hintergrundaufgabe `FetchMobileApp`, sonst beim
+  ersten Abruf) ins Temp-Verzeichnis und prüft `ANDROID_APP_SHA256`. Nur so sieht
+  die Seite den Fortschritt (GitHub erlaubt kein `fetch()` von fremden Seiten).
+- **Einrichtungsdaten im Signaturblock** (`ApkSetup`, Kennung `0x41415331`):
+  JSON mit `url` und ggf. `code`. Android prüft die Bereiche außerhalb des Blocks
+  und übergeht unbekannte Kennungen; die Signatur (v2, v3) bleibt gültig. Der
+  Block wird auf ein Vielfaches von 4096 Byte aufgefüllt. Die App liest ihn aus
+  `applicationInfo.sourceDir`.
+- **Einmal-Code** (`AppKeys`): nur bei Zugang zum Link, 24 Stunden, eine
+  Anmeldung. `POST api/app/login` mit `code` liefert einen Geräteschlüssel, mit
+  dem sich die App nach Ablauf der Sitzung neu anmeldet (`device`). Beide hängen
+  am Passwort-Hash und verfallen mit neuem Passwort. Konten eines Links gehen
+  ebenso; mit Nextcloud-Konto bleibt es beim Login-Flow (Wunsch).
+- **Grenzen:** Keine Webseite darf die Installation starten, und Android öffnet
+  die App danach nicht von selbst – zweimal „Öffnen“ bleibt.
+- **Neue APK:** `ANDROID_APP_VERSION` und `ANDROID_APP_SHA256` anpassen.
+
+Geprüft in der Test-Nextcloud 35.0.4 (Chromium, nachgestelltes Android) und im
+Emulator (Android 9): Installation über 0.5.0, automatische Anmeldung,
+Neuanmeldung ohne Sitzung, Update in der App. Code abgelaufen, doppelt, am
+falschen Link, nach Passwortwechsel und nach Löschen der Freigabe abgelehnt.
+Nicht geprüft: echtes Gerät, Chrome und Firefox auf Android, Android 10+.
