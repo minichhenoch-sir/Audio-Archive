@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.19.0 – 2026-12-31
+
+### Changed
+- Text above the recordings: an arrow folds it in and out instead of the ✕
+  that removed it for good. A small button “Text anzeigen” brings it back –
+  also for texts closed with ✕ before. A changed text is open again
+- Phones: title and additional line share one surface, and the line fades out
+  while scrolling instead of being cut off at the header
+
 ## 1.18.0 – 2026-12-30
 
 ### Added

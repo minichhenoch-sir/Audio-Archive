@@ -99,13 +99,13 @@ $help = static function (string $anchor) use ($_): void {
     </p>
     <p>
         <input type="checkbox" id="aa-notice-closable" class="checkbox">
-        <label for="aa-notice-closable">Text über den Aufnahmen lässt sich mit ✕ ausblenden</label>
+        <label for="aa-notice-closable">Text über den Aufnahmen lässt sich ein- und ausklappen</label>
     </p>
     <p class="settings-hint">
         Vorgabe für alle Texte über den Aufnahmen – der eigenen Ansicht der
         Nutzer und der Freigaben. Eingeschaltet kann jeder den Text auf seinem
-        Gerät mit ✕ schließen; er erscheint wieder, sobald der Text geändert
-        wird. Jede Freigabe kann das auch selbst festlegen.
+        Gerät einklappen und wieder öffnen; ein geänderter Text ist zuerst
+        wieder offen. Jede Freigabe kann das auch selbst festlegen.
     </p>
 
     <!-- ============ Funktionen ============ -->

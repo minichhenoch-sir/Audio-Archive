@@ -1550,6 +1550,13 @@ body.has-bg-image #audioarchive .explorer-row.active {
     padding: 10px 14px;
   }
 
+  /* Weich ausblenden statt hart an der Kopfzeile abschneiden (ab 1.19.0,
+     Werte setzt app.js beim Scrollen) */
+  #audioarchive .library-scroll > .topbar-line:not([hidden]) {
+    opacity: calc(1 - 1.5 * var(--aa-line-p, 0));
+  }
+  #audioarchive .topbar-line-text { display: block; }
+
   #audioarchive .topbar-line:not([hidden]) {
     display: block;
     margin: 4px 10px 0;
@@ -1877,28 +1884,81 @@ body.has-bg-image #audioarchive .explorer-row.active {
   white-space: nowrap;
 }
 
-/* Ausblenden mit ✕ (ab 1.0.5) */
-#audioarchive .beta-notice.is-closable { position: relative; padding-right: 40px; }
-#audioarchive .beta-notice .notice-close {
+/* Ein- und ausklappen (ab 1.19.0, vorher ✕): Der Pfeil sitzt rechts
+   oben. */
+#audioarchive .beta-notice .notice-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.28s ease, opacity 0.2s ease;
+}
+#audioarchive .beta-notice .notice-fold-inner { min-height: 0; min-width: 0; overflow: hidden; }
+#audioarchive .beta-notice.is-closable {
+  position: relative;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding-right: 48px;
+  transition: padding 0.28s ease;
+}
+#audioarchive .beta-notice .notice-toggle {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 32px;
-  height: 32px;
+  top: 0;
+  right: 0;
+  height: 40px;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 12px;
   border: 0;
-  border-radius: 50%;
+  border-radius: inherit;
   background: transparent;
+  box-shadow: none;
   color: inherit;
-  opacity: 0.6;
-  font-size: 15px;
-  line-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: inherit;
+  font-weight: 400;
   cursor: pointer;
 }
-#audioarchive .beta-notice .notice-close:hover,
-#audioarchive .beta-notice .notice-close:focus-visible { opacity: 1; background: var(--glass-light-border); }
+#audioarchive .beta-notice .notice-toggle svg { flex: none; opacity: 0.65; transition: transform 0.28s ease; }
+#audioarchive .beta-notice .notice-toggle:hover svg,
+#audioarchive .beta-notice .notice-toggle:focus-visible svg { opacity: 1; }
+#audioarchive .beta-notice .notice-toggle-label { display: none; opacity: 0.8; }
+
+/* Eingeklappt: kein Kasten, nur ein kleiner Knopf rechts. Die Tippflaeche
+   reicht ueber den sichtbaren Rand hinaus (::after). */
+#audioarchive .beta-notice.is-closable.is-folded {
+  min-height: 24px;
+  margin-bottom: 8px;
+  padding: 0;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+#audioarchive .beta-notice.is-folded .notice-fold { grid-template-rows: 0fr; opacity: 0; }
+#audioarchive .beta-notice.is-folded .notice-fold-inner { visibility: hidden; }
+#audioarchive .beta-notice.is-folded .notice-toggle {
+  height: 24px;
+  padding: 0 8px 0 10px;
+  gap: 4px;
+  border-radius: var(--aa-pill, 999px);
+  background: var(--glass-row-bg);
+  font-size: calc(0.72 * var(--aa-rem));
+}
+#audioarchive .beta-notice.is-folded .notice-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -9px -8px;
+}
+#audioarchive .beta-notice.is-folded .notice-toggle-label { display: block; }
+#audioarchive .beta-notice.is-folded .notice-toggle svg { width: 14px; height: 14px; transform: rotate(180deg); }
+#audioarchive.aa-design-nextcloud .beta-notice.is-folded .notice-toggle { background: none; color: var(--aa-nc-text-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  #audioarchive .beta-notice.is-closable,
+  #audioarchive .beta-notice .notice-fold,
+  #audioarchive .beta-notice .notice-toggle svg { transition: none; }
+}
 
 /* Formatierter Text (ab 0.37.0, Vikunja #49): Absaetze und Listen kompakt */
 #audioarchive .beta-notice .notice-body { overflow-wrap: anywhere; }
@@ -2877,6 +2937,15 @@ html.aa-standalone:has(.aa-design-nextcloud) {
   /* Knoepfe ohne eigene Flaeche duerfen enger stehen - mehr Platz fuer den Titel */
   #audioarchive.aa-design-nextcloud .topbar { column-gap: 4px; }
 
+  /* Einzeiliger Titel auf Hoehe der Knoepfe */
+  #audioarchive.aa-design-nextcloud .topbar-titles {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 42px;
+    box-sizing: border-box;
+  }
+
   #audioarchive.aa-design-nextcloud .topbar-line:not([hidden]) {
     margin: 0;
     padding: 0 16px 12px;
@@ -2892,8 +2961,24 @@ html.aa-standalone:has(.aa-design-nextcloud) {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+  /* Der Vers gehoert zur Kopfzeile: kleiner Abstand, keine Linie dazwischen */
+  #audioarchive.aa-design-nextcloud .aa-line-scrolls .topbar {
+    padding-bottom: 4px;
+    transition: border-color 0.2s ease;
+  }
   #audioarchive.aa-design-nextcloud .aa-line-scrolls:not(.aa-line-away) .topbar {
     border-bottom-color: transparent;
+  }
+  /* Die Flaeche schiebt sich zusammen, der Text bleibt dabei an seinem Platz
+     stehen und blendet aus (ab 1.19.0) */
+  #audioarchive.aa-design-nextcloud .library-scroll > .topbar-line:not([hidden]) {
+    opacity: 1;
+    overflow: hidden;
+    flex: none; /* overflow liesse die Zeile sonst auf 0 schrumpfen */
+  }
+  #audioarchive.aa-design-nextcloud .library-scroll > .topbar-line .topbar-line-text {
+    opacity: calc(1 - 1.8 * var(--aa-line-p, 0));
+    transform: translateY(var(--aa-line-y, 0));
   }
 }
 
@@ -3118,6 +3203,34 @@ html.aa-standalone:has(.aa-design-nextcloud) {
   background: var(--color-main-background-blur, rgba(255, 255, 255, 0.85));
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* Kopfzeile und Vers auf EINER durchscheinenden Flaeche (ab 1.19.0) - zwei
+   aneinander ergaeben eine Naht und verschiedene Toene. Sie reicht unter der
+   Kopfzeile um den noch sichtbaren Rest der Zeile weiter (--aa-line-rest). */
+@media (max-width: 640px) {
+  #audioarchive.aa-design-nextcloud.aa-has-image .aa-line-scrolls .topbar {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  #audioarchive.aa-design-nextcloud.aa-has-image .aa-line-scrolls .topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--aa-line-rest, 0px)) 0;
+    z-index: -1;
+    background: var(--color-main-background-blur, rgba(255, 255, 255, 0.85));
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    pointer-events: none;
+  }
+  #audioarchive.aa-design-nextcloud.aa-has-image .library-scroll > .topbar-line:not([hidden]) {
+    position: relative;
+    z-index: 6;
+    background: transparent;
+    border-bottom: none;
+    pointer-events: none;
+  }
 }
 
 #audioarchive.aa-design-nextcloud.aa-has-image .library {

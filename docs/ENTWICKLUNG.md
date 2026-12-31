@@ -2888,3 +2888,22 @@ Emulator (Android 9): Installation über 0.5.0, automatische Anmeldung,
 Neuanmeldung ohne Sitzung, Update in der App. Code abgelaufen, doppelt, am
 falschen Link, nach Passwortwechsel und nach Löschen der Freigabe abgelehnt.
 Nicht geprüft: echtes Gerät, Chrome und Firefox auf Android, Android 10+.
+
+## 1.19.0: Text einklappen, Zusatzzeile blendet weich aus
+
+- **Text über den Aufnahmen:** Mit ✕ geschlossen war er nicht zurückzuholen.
+  Jetzt klappt ein Pfeil ihn ein, übrig bleibt der Knopf „Text anzeigen“
+  (`.notice-toggle`, `.is-folded`). Speicher und Schlüssel sind gleich
+  (`audioarchive_notice_closed`), früher geschlossene Texte erscheinen also
+  eingeklappt. Einstellung `noticeClosable` unverändert, nur neu beschriftet.
+- **Zusatzzeile am Telefon:** Der Text bleibt beim Scrollen an seinem Platz und
+  blendet aus (`updateSubtitleLine()` setzt `--aa-line-y`, `--aa-line-rest`,
+  `--aa-line-p` an `#main-screen`). Mit Hintergrundbild zeichnet
+  `.topbar::before` eine gemeinsame Fläche für Kopfzeile und Zeile; zwei
+  durchscheinende Flächen aneinander ergaben Naht und verschiedene Töne.
+- **Stolperfalle:** `overflow: hidden` lässt die Zeile als Flex-Kind auf 0
+  schrumpfen, daher `flex: none`.
+
+Geprüft in der Test-Nextcloud 34.0.3 (Chromium; 320, 390, 1200 px; Klassisch,
+Modern, eigene Farben, nachgestelltes Hintergrundbild). Nicht geprüft: echtes
+Gerät, Safari, Firefox.

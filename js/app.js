@@ -673,9 +673,11 @@
   /*
    * Ab 1.0.5: Der Text gehoert zum Bereich - ueber "Meine Dateien" steht der
    * eigene Text des Nutzers (oder keiner), sonst der der Verwaltung bzw. des
-   * Links. Mit ✕ laesst er sich ausblenden, sofern die Verwaltung das
+   * Links. Er laesst sich einklappen, sofern die Verwaltung das
    * erlaubt; gemerkt wird das je Text auf dem Geraet, ein geaenderter Text
-   * erscheint wieder.
+   * erscheint wieder offen. Bis 1.18.0 verschwand er mit ✕ ganz und liess
+   * sich nicht zurueckholen; seit 1.19.0 bleibt ein kleiner Knopf "Text
+   * anzeigen" - auch bei Texten, die frueher mit ✕ geschlossen wurden.
    */
   const NOTICE_CLOSED_KEY = 'audioarchive_notice_closed';
   let noticeArea = 'main';
@@ -718,16 +720,24 @@
 
     notice.textContent = '';
     notice.hidden = true;
+    notice.classList.remove('is-closable', 'is-folded');
     if (html === '' && url === '') return;
 
     const key = noticeKey(html, url);
-    if (closable && closedNotices().includes(key)) return;
+    // Zwei Ebenen, damit die Hoehe weich auf 0 laufen kann (style.css)
+    const fold = document.createElement('div');
+    fold.className = 'notice-fold';
+    fold.id = 'notice-fold';
+    const inner = document.createElement('div');
+    inner.className = 'notice-fold-inner';
+    fold.appendChild(inner);
+    notice.appendChild(fold);
 
     if (html !== '') {
       const body = document.createElement('div');
       body.className = 'notice-body';
       body.innerHTML = html;
-      notice.appendChild(body);
+      inner.appendChild(body);
     }
 
     if (url !== '' && /^https?:/i.test(url)) {
@@ -737,26 +747,35 @@
       link.target = '_blank';
       link.rel = 'noreferrer noopener';
       link.className = 'notice-link';
-      notice.appendChild(link);
+      inner.appendChild(link);
     }
 
     if (closable) {
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'notice-close';
-      close.setAttribute('aria-label', 'Text ausblenden');
-      close.title = 'Ausblenden';
-      close.textContent = '✕';
-      close.addEventListener('click', () => {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'notice-toggle';
+      toggle.setAttribute('aria-controls', 'notice-fold');
+      toggle.innerHTML = '<span class="notice-toggle-label" aria-hidden="true">Text anzeigen</span>'
+        + '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"'
+        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>';
+      const show = (folded) => {
+        notice.classList.toggle('is-folded', folded);
+        toggle.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        toggle.setAttribute('aria-label', folded ? 'Text anzeigen' : 'Text einklappen');
+        toggle.title = folded ? 'Text anzeigen' : 'Text einklappen';
+      };
+      show(closedNotices().includes(key));
+      toggle.addEventListener('click', () => {
+        const folded = !notice.classList.contains('is-folded');
         const list = closedNotices().filter((k) => k !== key);
-        list.push(key);
+        if (folded) list.push(key);
         try {
           localStorage.setItem(NOTICE_CLOSED_KEY, JSON.stringify(list.slice(-50)));
         } catch (e) { /* nur fuer diesen Aufruf */ }
-        notice.hidden = true;
+        show(folded);
       });
       notice.classList.add('is-closable');
-      notice.appendChild(close);
+      notice.appendChild(toggle);
     }
 
     notice.hidden = false;
@@ -781,12 +800,16 @@
   function renderSubtitleLine(subtitle, fixed) {
     // Stellenangabe am Ende, z. B. "(Jakobus 1,22)", nicht umbrechen
     const ref = /^(.*\S)\s+(\([^()]{1,30}\))$/s.exec(subtitle.trim());
-    topbarLine.textContent = ref ? ref[1] + ' ' : subtitle;
+    // Eigenes Element: Beim Scrollen blendet nur der Text aus (style.css)
+    const text = document.createElement('span');
+    text.className = 'topbar-line-text';
+    text.textContent = ref ? ref[1] + ' ' : subtitle;
+    topbarLine.replaceChildren(text);
     if (ref) {
       const keep = document.createElement('span');
       keep.className = 'topbar-line-ref';
       keep.textContent = ref[2];
-      topbarLine.appendChild(keep);
+      text.appendChild(keep);
     }
     topbarLine.hidden = subtitle === '';
     const parent = mainScreen.querySelector(fixed ? '.topbar' : '.library-scroll');
@@ -795,12 +818,30 @@
     mainScreen.classList.toggle('aa-line-scrolls', subtitle !== '' && !fixed);
   }
 
-  // Trennlinie der Kopfzeile erst zeigen, wenn die Zusatzzeile weggescrollt
-  // ist. Je nach Ordnerbaum scrollt #main-screen oder .library-scroll.
+  // Zusatzzeile beim Scrollen weich ausblenden (ab 1.19.0): --aa-line-y ist der
+  // Weg in px, --aa-line-rest der noch sichtbare Rest, --aa-line-p der Anteil 0..1. Trennlinie der Kopfzeile erst
+  // zeigen, wenn die Zeile weg ist. Je nach Ordnerbaum scrollt #main-screen oder .library-scroll.
+  function updateSubtitleLine(scrollTop) {
+    const height = topbarLine.offsetHeight;
+    const y = Math.min(Math.max(scrollTop, 0), height);
+    mainScreen.style.setProperty('--aa-line-y', y + 'px');
+    mainScreen.style.setProperty('--aa-line-rest', (height - y) + 'px');
+    mainScreen.style.setProperty('--aa-line-p', height ? (y / height).toFixed(3) : '0');
+    mainScreen.classList.toggle('aa-line-away', y >= height);
+  }
+
   mainScreen.addEventListener('scroll', (e) => {
     if (e.target !== mainScreen && !e.target.classList.contains('library-scroll')) return;
-    mainScreen.classList.toggle('aa-line-away', e.target.scrollTop >= topbarLine.offsetHeight);
+    updateSubtitleLine(e.target.scrollTop);
   }, { capture: true, passive: true });
+
+  // Hoehe aendert sich mit Text, Schriftgroesse und Drehen des Geraets
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const list = mainScreen.querySelector('.library-scroll');
+      updateSubtitleLine(Math.max(mainScreen.scrollTop, list ? list.scrollTop : 0));
+    }).observe(topbarLine);
+  }
 
   function applySettingsFromDocument() {
     if (AudioArchive.style) {
@@ -6433,18 +6474,18 @@
           'Steht über der Liste, z. B. ein Gruß oder ein Hinweis – mit Schriftart, Größe, Farbe und mehr. Leer = kein Text.'));
         look.appendChild(wrap);
       }
-      // Text mit ✕ ausblendbar - je Freigabe (ab 1.3.0)
+      // Text einklappbar - je Freigabe (ab 1.3.0; bis 1.18.0 mit ✕ ausblendbar)
       const noticeClosable = el('select', 'panel-input');
       [['', 'Vorgabe der Verwaltung (' + (AudioArchive.noticeClosableDefault ? 'ja' : 'nein') + ')'],
-        ['yes', 'Ja – jeder kann ihn mit ✕ schließen'],
-        ['no', 'Nein – der Text bleibt stehen']].forEach(([value, label]) => {
+        ['yes', 'Ja – jeder kann ihn ein- und ausklappen'],
+        ['no', 'Nein – der Text ist immer offen']].forEach(([value, label]) => {
         const opt = el('option', '', label);
         opt.value = value;
         noticeClosable.appendChild(opt);
       });
       noticeClosable.value = ['yes', 'no'].includes(st.noticeClosable) ? st.noticeClosable : '';
-      look.appendChild(field('Text mit ✕ ausblendbar', noticeClosable,
-        'Geschlossen bleibt er auf diesem Gerät weg, bis der Text geändert wird.'));
+      look.appendChild(field('Text ein- und ausklappbar', noticeClosable,
+        'Eingeklappt bleibt ein kleiner Knopf „Text anzeigen“. Das Gerät merkt sich die Wahl, bis der Text geändert wird.'));
 
       /*
        * Gestaltung der Freigabe (ab 0.17): dieselben vier wie persoenlich,
