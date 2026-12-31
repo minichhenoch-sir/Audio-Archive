@@ -285,10 +285,7 @@ class AssetController extends Controller {
         // Freigabe deren Einstellung.
         $share = $s !== '' ? $this->shares->findActive($s) : null;
         if ($share !== null) {
-            $folder = $this->shares->rootFolder($share);
-            $title = $share['settings']['title'] !== ''
-                ? $share['settings']['title']
-                : ($folder !== null ? $folder->getName() : $title);
+            $title = $this->shares->pageTitle($share, $this->appearance->adminValues()['title']);
             $resolved = $this->appearance->resolveShare($share);
             $barColor = $this->appearance->barColor(
                 $resolved['design'],

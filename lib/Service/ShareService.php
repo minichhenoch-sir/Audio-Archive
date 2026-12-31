@@ -361,12 +361,31 @@ class ShareService {
         } catch (\Throwable $e) {
             return null;
         }
-        foreach ($nodes as $node) {
-            if ($node instanceof Folder) {
-                return $node;
+        $folders = array_values(array_filter($nodes, static fn ($node) => $node instanceof Folder));
+        if (count($folders) < 2) {
+            return $folders[0] ?? null;
+        }
+        /*
+         * Derselbe Speicherort kann mehrfach eingebunden sein (externer
+         * Speicher unter zwei Namen): Dann haben beide Ordner dieselbe
+         * Datei-Nummer. Gemeint ist der, der geteilt wurde - vorher kam
+         * irgendeiner, und Seite und App trugen den falschen Namen (1.19.1).
+         */
+        $wanted = '/' . trim($share['path'], '/');
+        foreach ($folders as $folder) {
+            if ($userFolder->getRelativePath($folder->getPath()) === $wanted) {
+                return $folder;
             }
         }
-        return null;
+        // Quellen der Verwaltung: Der Pfad gilt erst ab ihrem Ordner
+        if ($wanted !== '/') {
+            foreach ($folders as $folder) {
+                if (str_ends_with($folder->getPath(), $wanted)) {
+                    return $folder;
+                }
+            }
+        }
+        return $folders[0];
     }
 
     /**
@@ -882,6 +901,29 @@ class ShareService {
         $qb->executeStatement();
 
         return $this->findById($share['id']) ?? $share;
+    }
+
+    /**
+     * Name, unter dem ein Link erscheint: oben auf der Seite und beim
+     * Installieren als App (ab 1.19.1 gemeinsam - vorher stand beim
+     * Installieren der Ordnername ohne Namensregeln).
+     *
+     * @param string $adminTitle Titel der Verwaltung, gilt nur fuer den
+     *                           uebernommenen Administrator-Link ohne eigenen
+     */
+    public function pageTitle(array $share, string $adminTitle): string {
+        $settings = $share['settings'];
+        if ($settings['title'] !== '') {
+            return $settings['title'];
+        }
+        if (($settings['fromAdmin'] ?? false) === true) {
+            return $adminTitle;
+        }
+        $folder = $this->rootFolder($share);
+        if ($folder === null || $folder->getName() === '') {
+            return 'Aufnahmen';
+        }
+        return NameRules::showFolder($settings['nameRules'] ?? [], $folder);
     }
 
     /** Nur die Notiz aendern (ab 1.15.0) - geht auch bei abgelaufenen Freigaben. */

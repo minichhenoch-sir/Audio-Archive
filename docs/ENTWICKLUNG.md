@@ -2907,3 +2907,19 @@ Nicht geprüft: echtes Gerät, Chrome und Firefox auf Android, Android 10+.
 Geprüft in der Test-Nextcloud 34.0.3 (Chromium; 320, 390, 1200 px; Klassisch,
 Modern, eigene Farben, nachgestelltes Hintergrundbild). Nicht geprüft: echtes
 Gerät, Safari, Firefox.
+
+## 1.19.1: Namen der Freigaben
+
+- **Nummern unter „Meine Freigaben“:** `Tree.relabel()` (Live-Vorschau der
+  Namensregeln, ab 1.5.0) ließ nur `shares` aus, nicht die einzelnen Zeilen
+  `share`. Deren Pfad ist die Nummer der Freigabe, sie erschien als Name.
+- **Falscher Ordnername bei leerem Titel:** Ist derselbe Speicherort unter zwei
+  Namen eingebunden, haben beide Ordner dieselbe Datei-Nummer.
+  `ShareService::rootFolder()` nahm den ersten Treffer, jetzt den mit dem
+  gespeicherten Pfad der Freigabe.
+- **Name beim Installieren:** Seite und Manifest holen den Titel jetzt aus
+  `ShareService::pageTitle()`. Das Manifest beachtete vorher weder
+  Namensregeln noch den übernommenen Administrator-Link.
+
+Nachgestellt und geprüft in der Test-Nextcloud 34.0.3 (Chromium), mit zwei
+externen Speichern auf denselben Ordner. Nicht geprüft: SMB, echtes Handy.

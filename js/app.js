@@ -4539,10 +4539,14 @@
         build();
       },
 
-      /** Angezeigte Ordnernamen neu berechnen (Live-Vorschau, ab 1.5.0). */
+      /**
+       * Angezeigte Ordnernamen neu berechnen (Live-Vorschau, ab 1.5.0).
+       * Nur Ordner: Bei den Zeilen unter "Meine Freigaben" ('share') steht im
+       * Pfad die Nummer der Freigabe - sie erschien sonst als Name (1.19.1).
+       */
       relabel() {
         nodes.forEach((node) => {
-          if (!node.path || typeof node.source !== 'string' || node.source === 'shares' || node.source === 'incoming') return;
+          if (!node.path || typeof node.source !== 'string' || ['shares', 'share', 'incoming'].includes(node.source)) return;
           const text = node.item.querySelector('.tree-label-text');
           if (!text) return;
           const label = prettyFolderName(node.path.split('/').pop(), node.source, node.path);

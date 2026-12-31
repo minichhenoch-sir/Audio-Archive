@@ -121,16 +121,6 @@ class PlayerPage {
         return in_array($mode, Application::REPEAT_MODES, true) ? $mode : 'next';
     }
 
-    /** Name des freigegebenen Ordners - Titel, wenn keiner gesetzt ist. */
-    private function shareFolderName(array $share): string {
-        $folder = $this->shares->rootFolder($share);
-        if ($folder === null || $folder->getName() === '') {
-            return 'Aufnahmen';
-        }
-        // Namensmuster der Freigabe gelten auch fuer ihren Ordner (ab 1.2.1)
-        return NameRules::showFolder($share['settings']['nameRules'] ?? [], $folder);
-    }
-
     /**
      * Stylesheets mit Nextclouds Gestaltungs-Variablen fuer die Seiten
      * OHNE Nextcloud-Rahmen.
@@ -242,11 +232,7 @@ class PlayerPage {
             // Uebernommener Administrator-Link (ab 1.2.0): ohne eigene Texte
             // wie frueher Titel und Zusatzzeile der Verwaltung
             $fromAdmin = ($shareSettings['fromAdmin'] ?? false) === true;
-            if ($shareSettings['title'] !== '') {
-                $values['title'] = $shareSettings['title'];
-            } elseif (!$fromAdmin) {
-                $values['title'] = $this->shareFolderName($share);
-            }
+            $values['title'] = $this->shares->pageTitle($share, $values['title']);
             // Ohne eigene Zusatzzeile keine des Administrators - der Link
             // zeigt einen anderen Ordner als dessen Seite
             if ($shareSettings['subtitle'] === '' && !$fromAdmin) {

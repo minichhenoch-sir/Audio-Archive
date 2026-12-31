@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Detailed German
 notes for every version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
 
+## 1.19.1 – 2026-12-31
+
+### Fixed
+- Folder tree: the entries below “Meine Freigaben” turned into numbers as soon
+  as a share was edited or created
+- Links showed the name of the wrong folder when the same storage is mounted
+  twice (external storage under two names): list, page and installed app now
+  use the folder that was shared
+- Installing a shared link as an app now offers the same name the page shows.
+  Before, name rules were ignored and the original folder name appeared
+
 ## 1.19.0 – 2026-12-31
 
 ### Changed
